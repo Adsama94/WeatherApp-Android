@@ -419,7 +419,7 @@ fun FiveDayForecastSection(forecast: List<DailyForecastUiModel>) {
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = stringResource(R.string.five_day_forecast),
+                    text = stringResource(R.string.forecast, forecast.size),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary

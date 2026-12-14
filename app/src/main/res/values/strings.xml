@@ -14,5 +14,5 @@
     <string name="celsius">°c</string>
     <string name="feels_like">feels like </string>
     <string name="current_location">Current Location</string>
-    <string name="five_day_forecast">5-day forecast</string>
+    <string name="forecast">%1$s day forecast</string>
 </resources>
