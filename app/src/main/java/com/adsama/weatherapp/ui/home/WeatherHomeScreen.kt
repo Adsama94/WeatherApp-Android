@@ -89,7 +89,8 @@ fun WeatherHomeScreen(
         onSearchActiveChange = viewModel::updateSearchActive,
         onLocationClick = onLocationClickInternal,
         onCurrentLocationClick = onCurrentLocationClickInternal,
-        onRefresh = viewModel::refreshAllLocations
+        onRefresh = viewModel::refreshAllLocations,
+        onErrorShown = viewModel::onErrorShown
     )
 }
 
@@ -102,7 +103,8 @@ fun WeatherHomeScreen(
     onSearchActiveChange: (Boolean) -> Unit,
     onLocationClick: (String) -> Unit,
     onCurrentLocationClick: () -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    onErrorShown: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -110,6 +112,7 @@ fun WeatherHomeScreen(
         uiState.error?.let { error ->
             Log.e("WeatherHomeScreen", "Error: ${error.message}")
             Toast.makeText(context, error.message, Toast.LENGTH_LONG).show()
+            onErrorShown()
         }
     }
 

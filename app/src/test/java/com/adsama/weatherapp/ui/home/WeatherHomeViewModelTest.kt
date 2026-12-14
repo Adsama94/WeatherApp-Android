@@ -164,6 +164,18 @@ class WeatherHomeViewModelTest {
     }
 
     @Test
+    fun `onErrorShown clears the error so it is not shown again`() = runTest {
+        every { searchLocationUseCase("Unknown") } returns
+            flowOf(Result.Error(DomainError.NetworkError("No connection")))
+        viewModel.searchLocation("Unknown")
+        advanceUntilIdle()
+
+        viewModel.onErrorShown()
+
+        assertEquals(null, viewModel.uiState.value.error)
+    }
+
+    @Test
     fun `fetchLocation should emit location event on success`() = runTest {
         val mockLocation = WeatherLocation(3, "Current", "", "", 51.5, -0.12)
         coEvery { fetchCurrentLocationUseCase() } returns Result.Success(mockLocation)

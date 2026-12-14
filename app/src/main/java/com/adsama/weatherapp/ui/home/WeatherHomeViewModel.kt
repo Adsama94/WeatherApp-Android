@@ -177,6 +177,11 @@ class WeatherHomeViewModel @Inject constructor(
         }
     }
 
+    /** Call once the current error has been shown, so it isn't shown again (e.g. on rotation). */
+    fun onErrorShown() {
+        _uiState.update { it.copy(error = null) }
+    }
+
     fun updateSearchActive(isActive: Boolean) {
         _uiState.update { it.copy(isSearchActive = isActive) }
     }
