@@ -21,8 +21,9 @@ ensure scalability, high testability, and long-term maintainability.
 
 ## 🏆 Quality & Testing
 
-This project is built with a **test-first mindset**, achieving a comprehensive **80%+ line coverage**
-milestone across all architectural layers.
+Every change must pass `./gradlew check`, which runs unit tests, static analysis, Android lint and a
+minimum-coverage rule. Merged line coverage across all modules is about 48%; the build fails below 45%.
+Compose and Glance UI is exercised by instrumented tests, which this number doesn't include.
 
 - **Unit Tests**: Full coverage for ViewModels, UseCases, Mappers, and Repositories using **MockK**.
 - **Flow Testing**: Complex asynchronous streams verified using **Turbine**.
@@ -68,13 +69,20 @@ layers through a multi-module setup:
    The build also accepts a Gradle property (`-PAPI_KEY=...` or `~/.gradle/gradle.properties`)
    or an `API_KEY` environment variable, which is handy for CI.
 
-### Running Tests
+### Quality checks
 
-To run the full suite of unit tests and generate a coverage report:
+Run every gate before pushing:
 ```bash
-./gradlew test koverHtmlReport
+./gradlew check
 ```
-The report will be available at `build/reports/kover/html/index.html`.
+This runs:
+- **Unit tests** in every module.
+- **detekt** with ktlint formatting rules (`config/detekt/detekt.yml`, `.editorconfig`). Fix formatting
+  automatically with `./gradlew detekt -PdetektAutoCorrect`. Existing findings that still need refactoring
+  are listed in each module's `detekt-baseline.xml`.
+- **Android lint** in every module, with warnings treated as errors.
+- **Kover**: merged line coverage of the debug unit tests must stay at or above 45%. For a report, run
+  `./gradlew koverHtmlReportCoverage` and open `build/reports/kover/htmlCoverage/index.html`.
 
 To run instrumented UI and Database tests (requires a connected device/emulator):
 ```bash
