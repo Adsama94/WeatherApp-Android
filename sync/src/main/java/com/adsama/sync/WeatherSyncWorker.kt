@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import com.adsama.domain.DispatcherProvider
 import com.adsama.domain.WeatherDataSource
 import com.adsama.domain.model.Result
+import com.adsama.domain.model.coordinatesQuery
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
@@ -32,7 +33,7 @@ class WeatherSyncWorker @AssistedInject constructor(
                     // Refresh each location
                     locations.forEach { location ->
                         // getForecast will update the local DB
-                        weatherDataSource.getForecast(location.name)
+                        weatherDataSource.getForecast(location.coordinatesQuery)
                     }
 
                     Result.success()

@@ -55,7 +55,7 @@ class WeatherSyncWorkerTest {
     fun `doWork should return success when locations are refreshed`() = runTest(testDispatcher) {
         // Given
         val locations = listOf(
-            WeatherLocation(1, "London", "", "", 0.0, 0.0)
+            WeatherLocation(1, "London", "", "", 51.52, -0.11)
         )
         every { weatherDataSource.getAllSavedLocations() } returns flowOf(Result.Success(locations))
         coEvery { weatherDataSource.getForecast(any()) } returns Result.Success(mockk())
@@ -82,7 +82,7 @@ class WeatherSyncWorkerTest {
 
         // Then
         assertEquals(ListenableWorker.Result.success(), result)
-        coVerify(exactly = 1) { weatherDataSource.getForecast("London") }
+        coVerify(exactly = 1) { weatherDataSource.getForecast("51.52,-0.11") }
     }
 
     @Test
