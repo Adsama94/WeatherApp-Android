@@ -11,12 +11,16 @@ import com.adsama.domain.model.Result
 import com.adsama.domain.model.WeatherLocation
 import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.verify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -91,7 +95,7 @@ class WeatherHomeViewModelTest {
         every { searchLocationUseCase(query) } returns flowOf(Result.Success(suggestions))
 
         viewModel.searchLocation(query)
-        runCurrent()
+        advanceUntilIdle()
 
         val state = viewModel.uiState.value
         assertEquals(1, state.searchSuggestions.size)
@@ -105,10 +109,58 @@ class WeatherHomeViewModelTest {
         every { searchLocationUseCase(query) } returns flowOf(Result.Error(error))
 
         viewModel.searchLocation(query)
-        runCurrent()
+        advanceUntilIdle()
 
         val state = viewModel.uiState.value
         assertEquals(error, state.error)
+    }
+
+    @Test
+    fun `searchLocation should debounce fast typing into one request`() = runTest {
+        every { searchLocationUseCase(any()) } returns flowOf(Result.Success(emptyList()))
+
+        viewModel.searchLocation("L")
+        advanceTimeBy(100.milliseconds)
+        viewModel.searchLocation("Lo")
+        advanceTimeBy(100.milliseconds)
+        viewModel.searchLocation("Lon")
+        advanceUntilIdle()
+
+        verify(exactly = 0) { searchLocationUseCase("L") }
+        verify(exactly = 0) { searchLocationUseCase("Lo") }
+        verify(exactly = 1) { searchLocationUseCase("Lon") }
+    }
+
+    @Test
+    fun `searchLocation should drop a stale response for an older query`() = runTest {
+        val stale = listOf(WeatherLocation(1, "Long Beach", "CA", "USA", 33.7, -118.1))
+        val fresh = listOf(WeatherLocation(2, "London", "City of London", "UK", 51.5, -0.1))
+        every { searchLocationUseCase("Lon") } returns flow {
+            delay(5_000) // slow network
+            emit(Result.Success(stale))
+        }
+        every { searchLocationUseCase("London") } returns flowOf(Result.Success(fresh))
+
+        viewModel.searchLocation("Lon")
+        advanceTimeBy(400.milliseconds) // past the debounce: the slow request is in flight
+        viewModel.searchLocation("London")
+        advanceUntilIdle()
+
+        assertEquals(listOf("London"), viewModel.uiState.value.searchSuggestions.map { it.name })
+    }
+
+    @Test
+    fun `clearing the query clears suggestions without a request`() = runTest {
+        val suggestions = listOf(WeatherLocation(2, "New York", "NY", "USA", 40.7, -74.0))
+        every { searchLocationUseCase("New York") } returns flowOf(Result.Success(suggestions))
+        viewModel.searchLocation("New York")
+        advanceUntilIdle()
+
+        viewModel.searchLocation("  ")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.searchSuggestions.isEmpty())
+        verify(exactly = 0) { searchLocationUseCase("  ") }
     }
 
     @Test

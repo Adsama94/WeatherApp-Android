@@ -14,6 +14,7 @@ import com.adsama.domain.model.WeatherLocation
 import com.adsama.domain.model.coordinatesQuery
 import com.adsama.weatherapp.ui.mapper.toUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,13 +23,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 @Stable
 class WeatherHomeViewModel @Inject constructor(
@@ -45,11 +50,14 @@ class WeatherHomeViewModel @Inject constructor(
     private val _locationEvent = MutableSharedFlow<String>()
     val locationEvent: SharedFlow<String> = _locationEvent.asSharedFlow()
 
+    private val searchQuery = MutableStateFlow("")
+
     private val refreshedLocationIds = mutableSetOf<Long>()
     private var lastSavedLocations: List<WeatherLocation> = emptyList()
 
     init {
         observeSavedLocations()
+        observeSearchQuery()
     }
 
     private fun observeSavedLocations() {
@@ -106,26 +114,41 @@ class WeatherHomeViewModel @Inject constructor(
 
     fun searchLocation(location: String) {
         _uiState.update { it.copy(searchQuery = location) }
-        if (location.isEmpty()) {
-            _uiState.update { it.copy(searchSuggestions = emptyList()) }
-            return
-        }
-        searchLocationUseCase(location).onEach { result ->
-            when (result) {
-                is Result.Loading -> _uiState.update { it.copy(isSearchLoading = true) }
-                is Result.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isSearchLoading = false,
-                            searchSuggestions = result.data.map { it.toUiModel() })
-                    }
-                }
+        searchQuery.value = location
+    }
 
-                is Result.Error -> {
-                    _uiState.update { it.copy(isSearchLoading = false, error = result.error) }
+    /**
+     * One request per pause in typing; flatMapLatest cancels the request for an older query, so
+     * a slow response can no longer overwrite the suggestions for what the user typed since.
+     */
+    private fun observeSearchQuery() {
+        searchQuery
+            .debounce { query -> if (query.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
+            .distinctUntilChanged()
+            .flatMapLatest { query ->
+                if (query.isBlank()) {
+                    flowOf(Result.Success(emptyList()))
+                } else {
+                    searchLocationUseCase(query)
                 }
             }
-        }.launchIn(viewModelScope)
+            .onEach { result ->
+                when (result) {
+                    is Result.Loading -> _uiState.update { it.copy(isSearchLoading = true) }
+                    is Result.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                isSearchLoading = false,
+                                searchSuggestions = result.data.map { it.toUiModel() })
+                        }
+                    }
+
+                    is Result.Error -> {
+                        _uiState.update { it.copy(isSearchLoading = false, error = result.error) }
+                    }
+                }
+            }
+            .launchIn(viewModelScope)
     }
 
     fun removeLocationFromSaved(locationId: Long) {
@@ -204,5 +227,9 @@ class WeatherHomeViewModel @Inject constructor(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    private companion object {
+        const val SEARCH_DEBOUNCE_MS = 300L
     }
 }
