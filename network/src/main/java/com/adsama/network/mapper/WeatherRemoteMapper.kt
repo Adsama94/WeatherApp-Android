@@ -46,13 +46,13 @@ class WeatherRemoteMapper @Inject constructor() {
 
     private fun mapCurrentToDomain(current: Current): CurrentWeather {
         return CurrentWeather(
-            tempC = current.temp_c,
-            feelsLikeC = current.feelslike_c,
+            tempC = current.tempC,
+            feelsLikeC = current.feelsLikeC,
             conditionText = current.condition.text,
             conditionIcon = current.condition.icon,
-            windKph = current.wind_kph,
-            windDir = current.wind_dir,
-            precipMm = current.precip_mm,
+            windKph = current.windKph,
+            windDir = current.windDir,
+            precipMm = current.precipMm,
             uv = current.uv
         )
     }
@@ -60,8 +60,8 @@ class WeatherRemoteMapper @Inject constructor() {
     private fun mapForecastDayToDomain(forecastDay: com.adsama.model.ForecastDay): com.adsama.domain.model.ForecastDay {
         return com.adsama.domain.model.ForecastDay(
             date = forecastDay.date,
-            maxTempC = forecastDay.day.maxtemp_c,
-            minTempC = forecastDay.day.mintemp_c,
+            maxTempC = forecastDay.day.maxTempC,
+            minTempC = forecastDay.day.minTempC,
             conditionText = forecastDay.day.condition.text,
             conditionIcon = forecastDay.day.condition.icon,
             sunrise = forecastDay.astro?.sunrise ?: "NA",
@@ -73,8 +73,8 @@ class WeatherRemoteMapper @Inject constructor() {
     private fun mapHourToDomain(hour: Hour): HourlyWeather {
         return HourlyWeather(
             time = hour.time,
-            timeEpoch = hour.time_epoch,
-            tempC = hour.temp_c,
+            timeEpoch = hour.timeEpoch,
+            tempC = hour.tempC,
             conditionText = hour.condition.text,
             conditionIcon = hour.condition.icon
         )

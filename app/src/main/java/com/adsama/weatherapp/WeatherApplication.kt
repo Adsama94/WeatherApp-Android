@@ -62,6 +62,8 @@ class WeatherApplication : Application(), Configuration.Provider {
             .distinctUntilChanged()
             .debounce(WIDGET_UPDATE_DEBOUNCE_MS)
             .onEach {
+                // Best effort: a widget that fails to redraw must not crash the app.
+                @Suppress("TooGenericExceptionCaught")
                 try {
                     widgetUpdater.updateWidgets()
                 } catch (e: CancellationException) {

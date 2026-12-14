@@ -31,7 +31,7 @@ class WeatherDetailViewModel @Inject constructor(
     private val getSavedLocationUseCase: FetchSaveLocationUseCase,
     private val saveLocationUseCase: SaveLocationUseCase,
     private val deleteLocationUseCase: DeleteLocationUseCase,
-    private val timeProvider: TimeProvider,
+    private val timeProvider: TimeProvider
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DetailUiState())

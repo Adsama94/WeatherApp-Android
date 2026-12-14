@@ -245,7 +245,7 @@ private fun WeatherSearchBarSection(
                             modifier = Modifier.size(24.dp),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
-                    },
+                    }
                 )
             },
             expanded = isActive,
@@ -264,7 +264,7 @@ private fun WeatherSearchBarSection(
                 }
                 itemsIndexed(
                     items = suggestions,
-                    key = { index, it -> "${it.name}_${it.region}_${it.country}_$index" },
+                    key = { index, item -> "${item.name}_${item.region}_${item.country}_$index" },
                     contentType = { _, _ -> "search_suggestion" }
                 ) { _, suggestion ->
                     SearchSuggestionItem(

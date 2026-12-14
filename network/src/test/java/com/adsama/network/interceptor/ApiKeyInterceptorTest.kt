@@ -18,9 +18,9 @@ class ApiKeyInterceptorTest {
         val originalRequest = Request.Builder()
             .url("https://api.weatherapi.com/v1/forecast.json?q=London")
             .build()
-        
+
         val requestSlot = slot<Request>()
-        
+
         every { chain.request() } returns originalRequest
         every { chain.proceed(capture(requestSlot)) } returns mockk()
 

@@ -1,7 +1,15 @@
 package com.adsama.weatherapp.ui.mapper
 
-import com.adsama.domain.model.*
-import com.adsama.weatherapp.ui.model.*
+import com.adsama.domain.model.ForecastDay
+import com.adsama.domain.model.HourlyWeather
+import com.adsama.domain.model.WeatherAlert
+import com.adsama.domain.model.WeatherLocation
+import com.adsama.domain.model.WeatherReport
+import com.adsama.weatherapp.ui.model.AlertUiModel
+import com.adsama.weatherapp.ui.model.DailyForecastUiModel
+import com.adsama.weatherapp.ui.model.HourlyForecastUiModel
+import com.adsama.weatherapp.ui.model.WeatherDetailUiModel
+import com.adsama.weatherapp.ui.model.WeatherLocationUiModel
 import com.adsama.weatherapp.utils.setDayFromDate
 import com.adsama.weatherapp.utils.setFormattedDate
 
@@ -11,7 +19,7 @@ fun WeatherLocation.toUiModel(
     val temp = freshReport?.current?.tempC ?: this.temperature ?: 0.0
     val condition = freshReport?.current?.conditionText ?: this.conditionText ?: ""
     val icon = freshReport?.current?.conditionIcon ?: this.conditionIcon ?: ""
-    
+
     return WeatherLocationUiModel(
         id = id,
         name = name,

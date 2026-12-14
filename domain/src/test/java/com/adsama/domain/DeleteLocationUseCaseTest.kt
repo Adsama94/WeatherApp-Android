@@ -42,5 +42,4 @@ class DeleteLocationUseCaseTest {
 
         assertTrue(results[1] is Result.Error)
     }
-
 }

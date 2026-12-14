@@ -20,7 +20,7 @@ class WeatherServiceTest {
     private lateinit var mockWebServer: MockWebServer
     private lateinit var service: WeatherService
 
-    private val json = Json { 
+    private val json = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
     }
@@ -29,7 +29,7 @@ class WeatherServiceTest {
     fun setUp() {
         mockWebServer = MockWebServer()
         val converterFactory = json.asConverterFactory("application/json".toMediaType())
-        
+
         service = Retrofit.Builder()
             .baseUrl(mockWebServer.url("/"))
             .addConverterFactory(converterFactory)
@@ -47,7 +47,8 @@ class WeatherServiceTest {
     fun `getSearchResults should parse successful response correctly`() = runBlocking {
         val mockResponse = MockResponse()
             .setResponseCode(200)
-            .setBody("""
+            .setBody(
+                """
                 [
                   {
                     "name": "London",
@@ -57,7 +58,8 @@ class WeatherServiceTest {
                     "lon": -0.11
                   }
                 ]
-            """.trimIndent())
+                """.trimIndent()
+            )
         mockWebServer.enqueue(mockResponse)
 
         val response = service.getSearchResults("London")
@@ -66,7 +68,7 @@ class WeatherServiceTest {
         val body = (response as NetworkResponse.Success).body
         assertEquals(1, body.size)
         assertEquals("London", body[0].name)
-        
+
         val recordedRequest = mockWebServer.takeRequest()
         assertEquals("/search.json?q=London", recordedRequest.path)
     }
@@ -75,14 +77,16 @@ class WeatherServiceTest {
     fun `getForecast should parse API error correctly`() = runBlocking {
         val mockResponse = MockResponse()
             .setResponseCode(400)
-            .setBody("""
+            .setBody(
+                """
                 {
                   "error": {
                     "code": 1006,
                     "message": "No location found matching parameter 'q'"
                   }
                 }
-            """.trimIndent())
+                """.trimIndent()
+            )
         mockWebServer.enqueue(mockResponse)
 
         val response = service.getForecast("InvalidCity")

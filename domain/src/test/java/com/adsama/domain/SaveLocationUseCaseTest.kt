@@ -66,5 +66,4 @@ class SaveLocationUseCaseTest {
         assertTrue(results[1] is Result.Error)
         assertEquals(dbError, (results[1] as Result.Error).error)
     }
-
 }

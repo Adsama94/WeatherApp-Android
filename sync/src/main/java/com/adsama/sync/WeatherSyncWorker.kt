@@ -27,6 +27,8 @@ class WeatherSyncWorker @AssistedInject constructor(
 
     // `Result` below is ListenableWorker.Result; the domain type is aliased to DomainResult.
     override suspend fun doWork(): Result = withContext(dispatcherProvider.io) {
+        // Any unexpected failure is logged and reported to WorkManager instead of crashing the worker.
+        @Suppress("TooGenericExceptionCaught")
         try {
             val savedLocations = weatherDataSource.getAllSavedLocations()
                 .first { it !is DomainResult.Loading }

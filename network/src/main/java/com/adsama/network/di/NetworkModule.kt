@@ -85,7 +85,6 @@ object NetworkModule {
             .baseUrl(BuildConfig.BASE_URL)
             .build()
     }
-
 }
 
 @Module
@@ -93,5 +92,7 @@ object NetworkModule {
 abstract class DataSourceModule {
     @dagger.Binds
     @Singleton
-    abstract fun bindRemoteWeatherDataSource(remoteWeatherDataSourceImpl: com.adsama.network.RemoteWeatherDataSourceImpl): com.adsama.domain.RemoteWeatherDataSource
+    abstract fun bindRemoteWeatherDataSource(
+        remoteWeatherDataSourceImpl: com.adsama.network.RemoteWeatherDataSourceImpl
+    ): com.adsama.domain.RemoteWeatherDataSource
 }

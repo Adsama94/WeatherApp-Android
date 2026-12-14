@@ -42,7 +42,7 @@ class LocalWeatherDataSourceImplTest {
         name = "London",
         region = "City of London",
         country = "UK",
-        temp_c = 15.0,
+        tempC = 15.0,
         text = "Cloudy",
         icon = "icon_url",
         date = "2023-10-27",

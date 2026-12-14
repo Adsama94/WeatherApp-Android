@@ -18,5 +18,4 @@ interface WeatherService {
     suspend fun getSearchResults(
         @Query("q") location: String
     ): NetworkResponse<List<SearchResponse>, WeatherErrorResponse>
-
 }

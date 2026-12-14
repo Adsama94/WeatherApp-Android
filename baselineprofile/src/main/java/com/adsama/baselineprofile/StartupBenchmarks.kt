@@ -53,7 +53,7 @@ class StartupBenchmarks {
         // The application id for the running build variant is read from the instrumentation arguments.
         rule.measureRepeated(
             packageName = InstrumentationRegistry.getArguments().getString("targetAppId")
-                ?: throw Exception("targetAppId not passed as instrumentation runner arg"),
+                ?: error("targetAppId not passed as instrumentation runner arg"),
             metrics = listOf(StartupTimingMetric()),
             compilationMode = compilationMode,
             startupMode = StartupMode.COLD,
@@ -65,8 +65,10 @@ class StartupBenchmarks {
                 startActivityAndWait()
 
                 // Wait until the search bar is visible to ensure the app is fully drawn
-                device.wait(Until.hasObject(By.res("search_bar")), 5000)
+                device.wait(Until.hasObject(By.res("search_bar")), UI_TIMEOUT_MS)
             }
         )
     }
 }
+
+private const val UI_TIMEOUT_MS = 5_000L

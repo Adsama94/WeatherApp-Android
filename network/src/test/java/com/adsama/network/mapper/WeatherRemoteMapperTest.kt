@@ -1,6 +1,17 @@
 package com.adsama.network.mapper
 
-import com.adsama.model.*
+import com.adsama.model.Alert
+import com.adsama.model.Alerts
+import com.adsama.model.Astro
+import com.adsama.model.Condition
+import com.adsama.model.Current
+import com.adsama.model.Day
+import com.adsama.model.Forecast
+import com.adsama.model.ForecastDay
+import com.adsama.model.ForecastResponse
+import com.adsama.model.Hour
+import com.adsama.model.Location
+import com.adsama.model.SearchResponse
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -39,12 +50,12 @@ class WeatherRemoteMapperTest {
                 lon = -0.12
             ),
             current = Current(
-                temp_c = 20.0,
-                feelslike_c = 19.0,
+                tempC = 20.0,
+                feelsLikeC = 19.0,
                 condition = condition,
-                wind_kph = 10.0,
-                wind_dir = "N",
-                precip_mm = 0.0,
+                windKph = 10.0,
+                windDir = "N",
+                precipMm = 0.0,
                 uv = 5.0
             ),
             forecast = Forecast(
@@ -52,16 +63,16 @@ class WeatherRemoteMapperTest {
                     ForecastDay(
                         date = "2023-10-27",
                         day = Day(
-                            maxtemp_c = 22.0,
-                            mintemp_c = 15.0,
+                            maxTempC = 22.0,
+                            minTempC = 15.0,
                             condition = condition
                         ),
                         astro = Astro(sunrise = "07:00 AM", sunset = "06:00 PM"),
                         hour = listOf(
                             Hour(
                                 time = "2023-10-27 10:00",
-                                time_epoch = 1698393600,
-                                temp_c = 18.0,
+                                timeEpoch = 1698393600,
+                                tempC = 18.0,
                                 condition = condition
                             )
                         )

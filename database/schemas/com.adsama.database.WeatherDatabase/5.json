@@ -45,7 +45,7 @@
             "notNull": true
           },
           {
-            "fieldPath": "temp_c",
+            "fieldPath": "tempC",
             "columnName": "temperature",
             "affinity": "REAL",
             "notNull": true

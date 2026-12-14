@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.cancellation.CancellationException
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 class LocalWeatherDataSourceImpl @Inject constructor(
     private val weatherLocationDAO: WeatherLocationDAO,
@@ -84,6 +84,8 @@ class LocalWeatherDataSourceImpl @Inject constructor(
         failureMessage: String,
         block: suspend () -> Result<T>
     ): Result<T> = withContext(dispatcherProvider.io) {
+        // Room and SQLite can throw many unchecked types; all of them become a DatabaseError.
+        @Suppress("TooGenericExceptionCaught")
         try {
             block()
         } catch (e: CancellationException) {
@@ -92,7 +94,6 @@ class LocalWeatherDataSourceImpl @Inject constructor(
             Result.Error(DomainError.DatabaseError(e.message ?: failureMessage))
         }
     }
-
 }
 
 fun SavedLocationSummary.toDomain(): WeatherLocation {
@@ -120,7 +121,7 @@ fun PersistedWeatherModel.toDomain(): WeatherLocation {
         country = country,
         latitude = lat,
         longitude = lon,
-        temperature = temp_c,
+        temperature = tempC,
         conditionText = text,
         conditionIcon = icon,
         lastUpdated = date,
@@ -137,7 +138,7 @@ fun WeatherLocation.toEntity(): PersistedWeatherModel {
         name = name,
         region = region,
         country = country,
-        temp_c = temperature ?: 0.0,
+        tempC = temperature ?: 0.0,
         text = conditionText ?: "",
         icon = conditionIcon ?: "",
         date = lastUpdated ?: "",

@@ -42,7 +42,7 @@ class WeatherLocationDAOTest {
         name = "London",
         region = "City of London",
         country = "UK",
-        temp_c = 15.0,
+        tempC = 15.0,
         text = "Cloudy",
         icon = "icon_url",
         date = "2023-10-27",
@@ -66,7 +66,7 @@ class WeatherLocationDAOTest {
     @Test
     fun replaceOnConflict() = runTest {
         dao.insertLocationInfo(mockEntity)
-        val updatedEntity = mockEntity.copy(temp_c = 20.0)
+        val updatedEntity = mockEntity.copy(tempC = 20.0)
         dao.insertLocationInfo(updatedEntity)
 
         val allLocations = dao.observeSavedLocationSummaries().first()
