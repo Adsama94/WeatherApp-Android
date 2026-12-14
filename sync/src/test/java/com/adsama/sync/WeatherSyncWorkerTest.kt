@@ -8,6 +8,7 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import com.adsama.domain.DispatcherProvider
 import com.adsama.domain.WeatherDataSource
 import com.adsama.domain.WidgetUpdater
+import com.adsama.domain.model.DomainError
 import com.adsama.domain.model.Result
 import com.adsama.domain.model.WeatherLocation
 import io.mockk.*
@@ -62,23 +63,7 @@ class WeatherSyncWorkerTest {
         every { weatherDataSource.getAllSavedLocations() } returns flowOf(Result.Success(locations))
         coEvery { weatherDataSource.getForecast(any()) } returns Result.Success(mockk())
 
-        val worker = TestListenableWorkerBuilder<WeatherSyncWorker>(context)
-            .setWorkerFactory(object : androidx.work.WorkerFactory() {
-                override fun createWorker(
-                    appContext: Context,
-                    workerClassName: String,
-                    workerParameters: WorkerParameters
-                ): ListenableWorker {
-                    return WeatherSyncWorker(
-                        appContext,
-                        workerParameters,
-                        weatherDataSource,
-                        testDispatcherProvider,
-                        widgetUpdater
-                    )
-                }
-            })
-            .build()
+        val worker = buildWorker()
 
         // When
         val result = worker.doWork()
@@ -94,23 +79,7 @@ class WeatherSyncWorkerTest {
         // Given
         every { weatherDataSource.getAllSavedLocations() } returns flowOf(Result.Error(mockk()))
 
-        val worker = TestListenableWorkerBuilder<WeatherSyncWorker>(context)
-            .setWorkerFactory(object : androidx.work.WorkerFactory() {
-                override fun createWorker(
-                    appContext: Context,
-                    workerClassName: String,
-                    workerParameters: WorkerParameters
-                ): ListenableWorker {
-                    return WeatherSyncWorker(
-                        appContext,
-                        workerParameters,
-                        weatherDataSource,
-                        testDispatcherProvider,
-                        widgetUpdater
-                    )
-                }
-            })
-            .build()
+        val worker = buildWorker()
 
         // When
         val result = worker.doWork()
@@ -118,4 +87,52 @@ class WeatherSyncWorkerTest {
         // Then
         assertEquals(ListenableWorker.Result.retry(), result)
     }
+
+    @Test
+    fun `doWork should retry when every refresh fails`() = runTest(testDispatcher) {
+        val locations = listOf(
+            WeatherLocation(1, "London", "", "", 51.52, -0.11),
+            WeatherLocation(2, "Paris", "", "", 48.86, 2.35)
+        )
+        every { weatherDataSource.getAllSavedLocations() } returns flowOf(Result.Success(locations))
+        coEvery { weatherDataSource.getForecast(any()) } returns
+            Result.Error(DomainError.NetworkError("offline"))
+
+        val result = buildWorker().doWork()
+
+        assertEquals(ListenableWorker.Result.retry(), result)
+    }
+
+    @Test
+    fun `doWork should succeed when only some refreshes fail`() = runTest(testDispatcher) {
+        val locations = listOf(
+            WeatherLocation(1, "London", "", "", 51.52, -0.11),
+            WeatherLocation(2, "Paris", "", "", 48.86, 2.35)
+        )
+        every { weatherDataSource.getAllSavedLocations() } returns flowOf(Result.Success(locations))
+        coEvery { weatherDataSource.getForecast("51.52,-0.11") } returns Result.Success(mockk())
+        coEvery { weatherDataSource.getForecast("48.86,2.35") } returns
+            Result.Error(DomainError.NetworkError("timeout"))
+
+        val result = buildWorker().doWork()
+
+        assertEquals(ListenableWorker.Result.success(), result)
+    }
+
+    private fun buildWorker(): WeatherSyncWorker =
+        TestListenableWorkerBuilder<WeatherSyncWorker>(context)
+            .setWorkerFactory(object : androidx.work.WorkerFactory() {
+                override fun createWorker(
+                    appContext: Context,
+                    workerClassName: String,
+                    workerParameters: WorkerParameters
+                ): ListenableWorker = WeatherSyncWorker(
+                    appContext,
+                    workerParameters,
+                    weatherDataSource,
+                    testDispatcherProvider,
+                    widgetUpdater
+                )
+            })
+            .build()
 }
