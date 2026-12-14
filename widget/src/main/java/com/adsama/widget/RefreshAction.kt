@@ -38,11 +38,8 @@ class RefreshAction : ActionCallback {
             .first { it !is Result.Loading }
 
         if (savedLocationsResult is Result.Success) {
-            val locations = savedLocationsResult.data
-            val locationToRefresh =
-                locations.find { it.name == "Current Location" } ?: locations.firstOrNull()
-
-            locationToRefresh?.let {
+            // Must match the location WeatherWidget displays.
+            savedLocationsResult.data.firstOrNull()?.let {
                 dataSource.getForecast(it.coordinatesQuery)
             }
         }

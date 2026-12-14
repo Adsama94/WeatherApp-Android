@@ -58,8 +58,7 @@ class WeatherWidget : GlanceAppWidget() {
             .first { it !is Result.Loading }
 
         val location = if (savedLocationsResult is Result.Success) {
-            val locations = savedLocationsResult.data
-            locations.find { it.name == "Current Location" } ?: locations.firstOrNull()
+            savedLocationsResult.data.firstOrNull()
         } else {
             null
         }
