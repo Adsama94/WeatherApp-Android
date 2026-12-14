@@ -65,6 +65,8 @@ layers through a multi-module setup:
    ```properties
    API_KEY=your_api_key_here
    ```
+   The build also accepts a Gradle property (`-PAPI_KEY=...` or `~/.gradle/gradle.properties`)
+   or an `API_KEY` environment variable, which is handy for CI.
 
 ### Running Tests
 

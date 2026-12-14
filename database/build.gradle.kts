@@ -27,6 +27,11 @@ android {
     }
 }
 
+// Exported schemas are the baseline for writing and testing Room migrations; commit them.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(project(":domain"))
     

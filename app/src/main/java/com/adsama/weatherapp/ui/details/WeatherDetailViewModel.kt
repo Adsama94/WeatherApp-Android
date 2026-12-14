@@ -7,9 +7,11 @@ import com.adsama.domain.DeleteLocationUseCase
 import com.adsama.domain.FetchCurrentWeatherUseCase
 import com.adsama.domain.FetchSaveLocationUseCase
 import com.adsama.domain.SaveLocationUseCase
+import com.adsama.domain.TimeProvider
 import com.adsama.domain.model.Result
 import com.adsama.domain.model.WeatherLocation
 import com.adsama.domain.model.WeatherReport
+import com.adsama.domain.model.isSamePlaceAs
 import com.adsama.weatherapp.ui.mapper.toDetailUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +31,7 @@ class WeatherDetailViewModel @Inject constructor(
     private val getSavedLocationUseCase: FetchSaveLocationUseCase,
     private val saveLocationUseCase: SaveLocationUseCase,
     private val deleteLocationUseCase: DeleteLocationUseCase,
+    private val timeProvider: TimeProvider,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DetailUiState())
@@ -62,13 +65,16 @@ class WeatherDetailViewModel @Inject constructor(
             )
         ).onEach { result ->
             when (result) {
-                is Result.Loading -> _uiState.update { it.copy(isLoading = true) }
+                is Result.Loading -> _uiState.update { it.copy(isLoading = true, error = null) }
                 is Result.Success -> {
                     currentReport = result.data
                     _uiState.update {
                         it.copy(
-                            weather = result.data.toDetailUiModel(),
-                            isLoading = false
+                            weather = result.data.toDetailUiModel(
+                                nowEpochSeconds = timeProvider.getCurrentTimeMillis() / 1000
+                            ),
+                            isLoading = false,
+                            error = null
                         )
                     }
                     checkIfLocationIsSaved()
@@ -90,7 +96,16 @@ class WeatherDetailViewModel @Inject constructor(
         val report = currentReport ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            saveLocationUseCase(report.location.copy(report = report)).onEach { result ->
+            // Save with the conditions already on screen; otherwise the home list shows 0°C and
+            // treats the place as stale (lastUpdatedEpoch = 0) until its first refresh.
+            val locationToSave = report.location.copy(
+                temperature = report.current.tempC,
+                conditionText = report.current.conditionText,
+                conditionIcon = report.current.conditionIcon,
+                lastUpdatedEpoch = timeProvider.getCurrentTimeMillis(),
+                report = report
+            )
+            saveLocationUseCase(locationToSave).onEach { result ->
                 when (result) {
                     is Result.Success -> {
                         _uiState.update { it.copy(isLoading = false) }
@@ -106,15 +121,20 @@ class WeatherDetailViewModel @Inject constructor(
         }
     }
 
+    /** Call once a transient error (e.g. a failed save) has been shown to the user. */
+    fun onErrorShown() {
+        _uiState.update { it.copy(error = null) }
+    }
+
     private fun checkIfLocationIsSaved() {
-        val locationName = currentReport?.location?.name ?: return
-        val isSaved = savedLocations.any { it.name == locationName }
+        val location = currentReport?.location ?: return
+        val isSaved = savedLocations.any { it.isSamePlaceAs(location) }
         _uiState.update { it.copy(isPersisted = isSaved) }
     }
 
     fun removeLocationFromSaved() {
-        val locationName = currentReport?.location?.name ?: return
-        val locationToDelete = savedLocations.find { it.name == locationName } ?: return
+        val location = currentReport?.location ?: return
+        val locationToDelete = savedLocations.find { it.isSamePlaceAs(location) } ?: return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }

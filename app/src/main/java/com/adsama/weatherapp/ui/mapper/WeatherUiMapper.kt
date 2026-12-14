@@ -23,7 +23,15 @@ fun WeatherLocation.toUiModel(
     )
 }
 
-fun WeatherReport.toDetailUiModel(): WeatherDetailUiModel {
+private const val SECONDS_PER_HOUR = 3600L
+private const val HOURLY_WINDOW_HOURS = 12
+
+/**
+ * @param nowEpochSeconds used to pick the hourly slots to show: the current hour (whose slot
+ * started before "now") through the next [HOURLY_WINDOW_HOURS] hours.
+ */
+fun WeatherReport.toDetailUiModel(nowEpochSeconds: Long): WeatherDetailUiModel {
+    val windowEnd = nowEpochSeconds + HOURLY_WINDOW_HOURS * SECONDS_PER_HOUR
     val firstDay = forecast.getOrNull(0)
     return WeatherDetailUiModel(
         locationName = location.name,
@@ -36,7 +44,10 @@ fun WeatherReport.toDetailUiModel(): WeatherDetailUiModel {
         windDir = current.windDir,
         uvIndex = current.uv.toString(),
         sunTimes = if (firstDay != null) "↑ ${firstDay.sunrise}\n↓ ${firstDay.sunset}" else "",
-        hourlyForecast = forecast.take(2).flatMap { it.hourly }.map { it.toUiModel() },
+        hourlyForecast = forecast.take(2)
+            .flatMap { it.hourly }
+            .filter { it.timeEpoch + SECONDS_PER_HOUR > nowEpochSeconds && it.timeEpoch <= windowEnd }
+            .map { it.toUiModel() },
         dailyForecast = forecast.map { it.toUiModel() },
         alerts = alerts.map { it.toUiModel() }
     )
@@ -54,7 +65,7 @@ fun HourlyWeather.toUiModel(): HourlyForecastUiModel {
 fun ForecastDay.toUiModel(): DailyForecastUiModel {
     return DailyForecastUiModel(
         day = setDayFromDate(date),
-        date = setFormattedDate(date) ?: "",
+        date = setFormattedDate(date),
         highLowTemp = "${maxTempC.toInt()}° / ${minTempC.toInt()}°",
         icon = conditionIcon.ensureHttpsPrefix()
     )

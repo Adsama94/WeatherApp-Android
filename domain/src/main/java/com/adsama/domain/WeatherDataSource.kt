@@ -13,6 +13,10 @@ interface WeatherDataSource {
 
     suspend fun getSearchResult(location: String): Result<List<WeatherLocation>>
 
+    /**
+     * Saved locations with current conditions only: [WeatherLocation.report] is always null, so
+     * observing the list stays cheap. Use [getCachedForecast] for one location's full forecast.
+     */
     fun getAllSavedLocations(): Flow<Result<List<WeatherLocation>>>
 
     suspend fun saveLocation(location: WeatherLocation): Result<Unit>

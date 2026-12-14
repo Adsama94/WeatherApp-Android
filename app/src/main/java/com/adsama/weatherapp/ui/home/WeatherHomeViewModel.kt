@@ -8,11 +8,14 @@ import com.adsama.domain.FetchCurrentLocationUseCase
 import com.adsama.domain.FetchCurrentWeatherUseCase
 import com.adsama.domain.FetchSaveLocationUseCase
 import com.adsama.domain.SearchLocationUseCase
+import com.adsama.domain.TimeProvider
 import com.adsama.domain.WeatherConstants
 import com.adsama.domain.model.Result
 import com.adsama.domain.model.WeatherLocation
+import com.adsama.domain.model.coordinatesQuery
 import com.adsama.weatherapp.ui.mapper.toUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,13 +24,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 @Stable
 class WeatherHomeViewModel @Inject constructor(
@@ -36,6 +43,7 @@ class WeatherHomeViewModel @Inject constructor(
     private val deleteLocationUseCase: DeleteLocationUseCase,
     private val fetchCurrentWeatherUseCase: FetchCurrentWeatherUseCase,
     private val fetchCurrentLocationUseCase: FetchCurrentLocationUseCase,
+    private val timeProvider: TimeProvider,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -44,11 +52,15 @@ class WeatherHomeViewModel @Inject constructor(
     private val _locationEvent = MutableSharedFlow<String>()
     val locationEvent: SharedFlow<String> = _locationEvent.asSharedFlow()
 
-    private val refreshedLocationIds = mutableSetOf<Long>()
+    private val searchQuery = MutableStateFlow("")
+
+    /** When each location was last auto-refreshed in this session, by location id. */
+    private val lastAutoRefreshAttempt = mutableMapOf<Long, Long>()
     private var lastSavedLocations: List<WeatherLocation> = emptyList()
 
     init {
         observeSavedLocations()
+        observeSearchQuery()
     }
 
     private fun observeSavedLocations() {
@@ -64,16 +76,7 @@ class WeatherHomeViewModel @Inject constructor(
                                 savedLocations = result.data.map { it.toUiModel() }
                             )
                         }
-                        val currentTime = System.currentTimeMillis()
-                        result.data.forEach { location ->
-                            val shouldRefresh = location.id !in refreshedLocationIds ||
-                                    (currentTime - location.lastUpdatedEpoch > WeatherConstants.REFRESH_THRESHOLD_MS)
-
-                            if (shouldRefresh) {
-                                refreshWeatherForLocation(location)
-                                refreshedLocationIds.add(location.id)
-                            }
-                        }
+                        autoRefreshStaleLocations(result.data)
                     }
 
                     is Result.Error -> {
@@ -88,11 +91,31 @@ class WeatherHomeViewModel @Inject constructor(
             }.launchIn(viewModelScope)
     }
 
+    /**
+     * Refreshes locations whose data is older than the threshold. Fresh data (e.g. from a recent
+     * background sync) is left alone, so a cold start does no network or database work for it.
+     * Each location is attempted at most once per threshold window: a refresh that fails leaves
+     * the row stale, and without this guard every other location's save would retry it.
+     */
+    private fun autoRefreshStaleLocations(locations: List<WeatherLocation>) {
+        val now = timeProvider.getCurrentTimeMillis()
+        val threshold = WeatherConstants.REFRESH_THRESHOLD_MS
+        locations.forEach { location ->
+            val isStale = now - location.lastUpdatedEpoch > threshold
+            val attemptedRecently =
+                lastAutoRefreshAttempt[location.id]?.let { now - it <= threshold } ?: false
+            if (isStale && !attemptedRecently) {
+                lastAutoRefreshAttempt[location.id] = now
+                refreshWeatherForLocation(location)
+            }
+        }
+    }
+
     fun refreshAllLocations(force: Boolean = false) {
         if (lastSavedLocations.isEmpty()) return
 
         viewModelScope.launch {
-            val currentTime = System.currentTimeMillis()
+            val currentTime = timeProvider.getCurrentTimeMillis()
             lastSavedLocations.forEach { location ->
                 val shouldRefresh =
                     force || (currentTime - location.lastUpdatedEpoch > WeatherConstants.REFRESH_THRESHOLD_MS)
@@ -105,26 +128,41 @@ class WeatherHomeViewModel @Inject constructor(
 
     fun searchLocation(location: String) {
         _uiState.update { it.copy(searchQuery = location) }
-        if (location.isEmpty()) {
-            _uiState.update { it.copy(searchSuggestions = emptyList()) }
-            return
-        }
-        searchLocationUseCase(location).onEach { result ->
-            when (result) {
-                is Result.Loading -> _uiState.update { it.copy(isSearchLoading = true) }
-                is Result.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isSearchLoading = false,
-                            searchSuggestions = result.data.map { it.toUiModel() })
-                    }
-                }
+        searchQuery.value = location
+    }
 
-                is Result.Error -> {
-                    _uiState.update { it.copy(isSearchLoading = false, error = result.error) }
+    /**
+     * One request per pause in typing; flatMapLatest cancels the request for an older query, so
+     * a slow response can no longer overwrite the suggestions for what the user typed since.
+     */
+    private fun observeSearchQuery() {
+        searchQuery
+            .debounce { query -> if (query.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
+            .distinctUntilChanged()
+            .flatMapLatest { query ->
+                if (query.isBlank()) {
+                    flowOf(Result.Success(emptyList()))
+                } else {
+                    searchLocationUseCase(query)
                 }
             }
-        }.launchIn(viewModelScope)
+            .onEach { result ->
+                when (result) {
+                    is Result.Loading -> _uiState.update { it.copy(isSearchLoading = true) }
+                    is Result.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                isSearchLoading = false,
+                                searchSuggestions = result.data.map { it.toUiModel() })
+                        }
+                    }
+
+                    is Result.Error -> {
+                        _uiState.update { it.copy(isSearchLoading = false, error = result.error) }
+                    }
+                }
+            }
+            .launchIn(viewModelScope)
     }
 
     fun removeLocationFromSaved(locationId: Long) {
@@ -134,7 +172,7 @@ class WeatherHomeViewModel @Inject constructor(
             deleteLocationUseCase(locationId).onEach { result ->
                 when (result) {
                     is Result.Success -> {
-                        refreshedLocationIds.remove(locationId)
+                        lastAutoRefreshAttempt.remove(locationId)
                         _uiState.update { it.copy(isLocalDataLoading = false) }
                     }
 
@@ -151,6 +189,11 @@ class WeatherHomeViewModel @Inject constructor(
                 }
             }.collect()
         }
+    }
+
+    /** Call once the current error has been shown, so it isn't shown again (e.g. on rotation). */
+    fun onErrorShown() {
+        _uiState.update { it.copy(error = null) }
     }
 
     fun updateSearchActive(isActive: Boolean) {
@@ -183,7 +226,7 @@ class WeatherHomeViewModel @Inject constructor(
 
         fetchCurrentWeatherUseCase(
             FetchCurrentWeatherUseCase.Params(
-                location.name,
+                location.coordinatesQuery,
                 forceRefresh = true
             )
         ).onEach { result ->
@@ -203,5 +246,9 @@ class WeatherHomeViewModel @Inject constructor(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    private companion object {
+        const val SEARCH_DEBOUNCE_MS = 300L
     }
 }

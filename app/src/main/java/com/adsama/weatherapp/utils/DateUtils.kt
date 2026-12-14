@@ -1,44 +1,30 @@
 package com.adsama.weatherapp.utils
 
+import java.text.ParseException
 import java.text.SimpleDateFormat
-import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 
-fun setFormattedDate(inputDate: String): String? {
-    val formattedDate = try {
-        val inputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-        val outputFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-        val date = inputFormat.parse(inputDate)
-        date?.let {
-            outputFormat.format(date)
-        }
-    } catch (e: Exception) {
-        e.printStackTrace()
-        "NA"
-    }
-    return formattedDate
+private const val API_DATE_PATTERN = "yyyy-MM-dd"
+
+/**
+ * The API sends ISO dates, so parse them with a fixed Gregorian locale. Parsing with the device
+ * locale breaks in locales with other calendars (e.g. th_TH reads 2023 as a Buddhist-era year).
+ */
+private fun parseApiDate(inputDate: String): Date? = try {
+    SimpleDateFormat(API_DATE_PATTERN, Locale.US).apply { isLenient = false }.parse(inputDate)
+} catch (e: ParseException) {
+    null
 }
 
-fun setDayFromDate(inputDate: String): String {
-    val inputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-    val calendar = Calendar.getInstance()
-    val dayOfWeek = try {
-        val currentDate = inputFormat.parse(inputDate)
-        if (currentDate != null) {
-            calendar.time = currentDate
-        }
-        when (calendar.get(Calendar.DAY_OF_WEEK)) {
-            Calendar.SUNDAY -> "Sunday"
-            Calendar.MONDAY -> "Monday"
-            Calendar.TUESDAY -> "Tuesday"
-            Calendar.WEDNESDAY -> "Wednesday"
-            Calendar.THURSDAY -> "Thursday"
-            Calendar.FRIDAY -> "Friday"
-            Calendar.SATURDAY -> "Saturday"
-            else -> "Unknown"
-        }
-    } catch (e: Exception) {
-        "Unknown error: ${e.message}"
-    }
-    return dayOfWeek
+/** "2023-10-27" -> "27/10/2023"; returns the input unchanged if it can't be parsed. */
+fun setFormattedDate(inputDate: String): String {
+    val date = parseApiDate(inputDate) ?: return inputDate
+    return SimpleDateFormat("dd/MM/yyyy", Locale.US).format(date)
+}
+
+/** "2023-10-27" -> "Friday", in the user's language; empty if the input can't be parsed. */
+fun setDayFromDate(inputDate: String, locale: Locale = Locale.getDefault()): String {
+    val date = parseApiDate(inputDate) ?: return ""
+    return SimpleDateFormat("EEEE", locale).format(date)
 }

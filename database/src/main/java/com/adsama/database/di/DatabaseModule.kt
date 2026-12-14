@@ -27,7 +27,9 @@ object DatabaseModule {
     ): WeatherDatabase {
         return Room
             .databaseBuilder(application, WeatherDatabase::class.java, "weather_db")
-            .fallbackToDestructiveMigration()
+            // Version bumps must ship a Migration (or AutoMigration) so saved locations survive;
+            // Room fails fast if one is missing. Installing an older build still resets the DB.
+            .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
     }
 }

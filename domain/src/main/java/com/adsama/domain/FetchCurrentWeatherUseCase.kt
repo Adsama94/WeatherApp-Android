@@ -18,16 +18,17 @@ class FetchCurrentWeatherUseCase @Inject constructor(
             return Result.Error(DomainError.ValidationError("Location cannot be empty or blank"))
         }
 
-        val cachedResult = weatherDataSource.getCachedForecast(parameters.location)
-        val currentTime = timeProvider.getCurrentTimeMillis()
-
-        if (cachedResult is Result.Success) {
-            val cachedLocation = cachedResult.data
-            val isFresh =
-                (currentTime - cachedLocation.lastUpdatedEpoch < WeatherConstants.REFRESH_THRESHOLD_MS)
-
-            if (!parameters.forceRefresh && isFresh && cachedLocation.report != null) {
-                return Result.Success(cachedLocation.report!!)
+        // A forced refresh never uses the cache, so don't pay to read and decode it.
+        if (!parameters.forceRefresh) {
+            val cachedResult = weatherDataSource.getCachedForecast(parameters.location)
+            if (cachedResult is Result.Success) {
+                val cachedLocation = cachedResult.data
+                val isFresh = timeProvider.getCurrentTimeMillis() - cachedLocation.lastUpdatedEpoch <
+                    WeatherConstants.REFRESH_THRESHOLD_MS
+                val cachedReport = cachedLocation.report
+                if (isFresh && cachedReport != null) {
+                    return Result.Success(cachedReport)
+                }
             }
         }
 

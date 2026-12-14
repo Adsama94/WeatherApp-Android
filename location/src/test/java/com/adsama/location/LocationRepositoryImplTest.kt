@@ -14,6 +14,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.Assert.assertFalse
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.launch
+import io.mockk.slot
+import com.google.android.gms.tasks.CancellationToken
 
 class LocationRepositoryImplTest {
 
@@ -34,7 +39,7 @@ class LocationRepositoryImplTest {
         }
         val mockTask = mockk<Task<Location>>()
         
-        every { fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null) } returns mockTask
+        every { fusedLocationClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, any<CancellationToken>()) } returns mockTask
 
         every { mockTask.addOnSuccessListener(any<OnSuccessListener<Location>>()) } answers {
             val listener = it.invocation.args[0] as OnSuccessListener<Location>
@@ -54,7 +59,7 @@ class LocationRepositoryImplTest {
     fun `getCurrentLocation returns error when location is null`() = runTest {
         val mockTask = mockk<Task<Location>>()
         
-        every { fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null) } returns mockTask
+        every { fusedLocationClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, any<CancellationToken>()) } returns mockTask
         
         every { mockTask.addOnSuccessListener(any<OnSuccessListener<Location>>()) } answers {
             val listener = it.invocation.args[0] as OnSuccessListener<*>
@@ -74,7 +79,7 @@ class LocationRepositoryImplTest {
         val mockTask = mockk<Task<Location>>()
         val exception = Exception("GPS error")
         
-        every { fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null) } returns mockTask
+        every { fusedLocationClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, any<CancellationToken>()) } returns mockTask
         
         every { mockTask.addOnSuccessListener(any()) } returns mockTask
         every { mockTask.addOnFailureListener(any<OnFailureListener>()) } answers {
@@ -87,5 +92,26 @@ class LocationRepositoryImplTest {
 
         assertTrue(result is Result.Error)
         assertEquals("GPS error", (result as Result.Error).error.message)
+    }
+
+    @Test
+    fun `cancelling the caller cancels the location request`() = runTest {
+        val mockTask = mockk<Task<Location>>()
+        val token = slot<CancellationToken>()
+        every {
+            fusedLocationClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, capture(token))
+        } returns mockTask
+        // Never completes, like a location fix that takes a long time.
+        every { mockTask.addOnSuccessListener(any()) } returns mockTask
+        every { mockTask.addOnFailureListener(any()) } returns mockTask
+
+        val job = launch { repository.getCurrentLocation() }
+        runCurrent()
+        assertFalse(token.captured.isCancellationRequested)
+
+        job.cancel()
+        runCurrent()
+
+        assertTrue(token.captured.isCancellationRequested)
     }
 }

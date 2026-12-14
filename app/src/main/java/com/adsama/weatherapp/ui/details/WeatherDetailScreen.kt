@@ -1,5 +1,6 @@
 package com.adsama.weatherapp.ui.details
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,7 +74,8 @@ fun WeatherDetailScreen(
         onToggleTheme = onToggleTheme,
         onBack = onBack,
         onSaveLocation = viewModel::saveLocationData,
-        onRemoveLocation = viewModel::removeLocationFromSaved
+        onRemoveLocation = viewModel::removeLocationFromSaved,
+        onErrorShown = viewModel::onErrorShown
     )
 }
 
@@ -84,8 +87,20 @@ fun WeatherDetailScreen(
     onToggleTheme: () -> Unit,
     onBack: () -> Unit,
     onSaveLocation: () -> Unit,
-    onRemoveLocation: () -> Unit
+    onRemoveLocation: () -> Unit,
+    onErrorShown: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    // With no weather loaded the error is the screen's content, shown inline below. Once weather
+    // is on screen, errors (e.g. a failed save) would otherwise be invisible: toast and consume.
+    val transientError = uiState.error.takeIf { uiState.weather != null }
+    LaunchedEffect(transientError) {
+        transientError?.let {
+            Toast.makeText(context, it.message, Toast.LENGTH_LONG).show()
+            onErrorShown()
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -358,16 +373,12 @@ fun HourlySection(condition: String, hourly: List<HourlyForecastUiModel>) {
                 modifier = Modifier.padding(vertical = 8.dp),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
             )
-            val currentTimeEpoch = (System.currentTimeMillis() / 1000).toInt()
-            val next12HoursEpoch = currentTimeEpoch + (12 * 3600) // 12 hours in seconds
-            val filteredHourly =
-                hourly.filter { it.timeEpoch in currentTimeEpoch..next12HoursEpoch }
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 items(
-                    items = filteredHourly,
+                    items = hourly,
                     key = { it.timeEpoch },
                     contentType = { "hourly_forecast" }
                 ) { hour ->
@@ -419,7 +430,7 @@ fun FiveDayForecastSection(forecast: List<DailyForecastUiModel>) {
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = stringResource(R.string.five_day_forecast),
+                    text = stringResource(R.string.forecast, forecast.size),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary

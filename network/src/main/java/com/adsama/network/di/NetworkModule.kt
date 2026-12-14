@@ -32,10 +32,22 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideHttpLoggingInterceptor(): HttpLoggingInterceptor {
-        return HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+    fun provideHttpLoggingInterceptor(): HttpLoggingInterceptor = createLoggingInterceptor()
+
+    /**
+     * Full bodies in logcat are for local debugging only; never in release builds.
+     * The response line logs the final URL, after ApiKeyInterceptor has run, so the key must be
+     * redacted explicitly.
+     */
+    internal fun createLoggingInterceptor(
+        logger: HttpLoggingInterceptor.Logger = HttpLoggingInterceptor.Logger.DEFAULT
+    ): HttpLoggingInterceptor = HttpLoggingInterceptor(logger).apply {
+        level = if (BuildConfig.DEBUG) {
+            HttpLoggingInterceptor.Level.BODY
+        } else {
+            HttpLoggingInterceptor.Level.NONE
         }
+        redactQueryParams(ApiKeyInterceptor.API_KEY_PARAM)
     }
 
     @Provides
