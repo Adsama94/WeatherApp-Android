@@ -51,7 +51,9 @@ class WeatherApplication : Application(), Configuration.Provider {
 
     /**
      * Saving, deleting or refreshing a location in the app writes to the database; push those
-     * changes to the widget. Debounced so a refresh of N locations causes one widget update.
+     * changes to the widget. Debounced so a refresh of N locations causes one widget update:
+     * background sync refreshes locations one by one, ~1-1.5s apart, so the window must be
+     * longer than that gap.
      */
     @OptIn(FlowPreview::class)
     private fun keepWidgetInSyncWithSavedLocations() {
@@ -73,6 +75,6 @@ class WeatherApplication : Application(), Configuration.Provider {
 
     private companion object {
         const val TAG = "WeatherApplication"
-        const val WIDGET_UPDATE_DEBOUNCE_MS = 1_000L
+        const val WIDGET_UPDATE_DEBOUNCE_MS = 3_000L
     }
 }
