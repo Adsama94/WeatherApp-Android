@@ -14,7 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
                     startDestination = AppDestinations.HomeDestination
                 ) {
                     composable<AppDestinations.HomeDestination> {
-                        val viewModel = hiltViewModel<WeatherHomeViewModel>()
+                        val viewModel: WeatherHomeViewModel = hiltViewModel()
 
                         val permissionLauncher = rememberLauncherForActivityResult(
                             ActivityResultContracts.RequestPermission()
@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
                     }
                     composable<AppDestinations.DetailsDestination> { backStackEntry ->
                         val details: AppDestinations.DetailsDestination = backStackEntry.toRoute()
-                        val detailViewModel = hiltViewModel<WeatherDetailViewModel>()
+                        val detailViewModel: WeatherDetailViewModel = hiltViewModel()
                         WeatherDetailScreen(
                             locationName = details.locationName,
                             viewModel = detailViewModel,
