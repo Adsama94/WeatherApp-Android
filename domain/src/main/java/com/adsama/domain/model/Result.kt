@@ -13,20 +13,19 @@ sealed class Result<out T> {
 
 abstract class ResultFlowUseCase<in P, R> {
     operator fun invoke(parameters: P): Flow<Result<R>> = flow {
-        try {
-            emit(Result.Loading())
-            when (val result = execute(parameters)) {
-                is Result.Success -> emit(Result.Success(result.data))
-                is Result.Error -> emit(Result.Error(result.error, result.data))
-                is Result.Loading -> emit(Result.Loading(result.data))
-            }
+        emit(Result.Loading())
+        // Only execute() is guarded: emitting inside the try would swallow exceptions thrown
+        // by downstream collectors, violating Flow's exception transparency.
+        val result: Result<R> = try {
+            execute(parameters)
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            emit(Result.Error(DomainError.NetworkError(e.message ?: "Network error")))
-        } catch (e: DomainError) {
-            emit(Result.Error(e))
+            Result.Error(DomainError.NetworkError(e.message ?: "Network error"))
+        } catch (e: Exception) {
+            Result.Error(DomainError.from(e))
         }
+        emit(result)
     }
 
     protected abstract suspend fun execute(parameters: P): Result<R>
