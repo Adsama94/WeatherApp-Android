@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 import javax.inject.Inject
-import kotlin.math.abs
 
 class LocalWeatherDataSourceImpl @Inject constructor(
     private val weatherLocationDAO: WeatherLocationDAO,
@@ -50,23 +49,15 @@ class LocalWeatherDataSourceImpl @Inject constructor(
 
     override suspend fun fetchForecast(location: String): Result<WeatherLocation> =
         dbCall("Failed to read cached forecast") {
-            val allSaved = weatherLocationDAO.getAllSavedLocationsOnce()
-            val savedLocation = allSaved.find {
-                val compositeName = "${it.name}, ${it.region}, ${it.country}"
-                compositeName.equals(location, ignoreCase = true) || it.name.equals(
-                    location,
-                    ignoreCase = true
+            val coordinates = parseCoordinates(location)
+            val savedLocation = if (coordinates != null) {
+                weatherLocationDAO.findByCoordinates(
+                    lat = coordinates.first,
+                    lon = coordinates.second,
+                    epsilon = COORDINATE_EPSILON
                 )
-            } ?: allSaved.find {
-                val coordinates = location.split(",")
-                if (coordinates.size == 2) {
-                    val lat = coordinates[0].trim().toDoubleOrNull()
-                    val lon = coordinates[1].trim().toDoubleOrNull()
-                    if (lat != null && lon != null) {
-                        // Match with small epsilon for coordinates
-                        abs(it.lat - lat) < 0.001 && abs(it.lon - lon) < 0.001
-                    } else false
-                } else false
+            } else {
+                weatherLocationDAO.findByName(location)
             }
 
             if (savedLocation != null) {
@@ -75,6 +66,19 @@ class LocalWeatherDataSourceImpl @Inject constructor(
                 Result.Error(DomainError.DatabaseError("No cached forecast found for $location"))
             }
         }
+
+    /** "51.5, -0.12" -> (51.5, -0.12); null if [query] isn't a "lat,lon" pair. */
+    private fun parseCoordinates(query: String): Pair<Double, Double>? {
+        val parts = query.split(",")
+        if (parts.size != 2) return null
+        val lat = parts[0].trim().toDoubleOrNull() ?: return null
+        val lon = parts[1].trim().toDoubleOrNull() ?: return null
+        return lat to lon
+    }
+
+    private companion object {
+        const val COORDINATE_EPSILON = 0.001
+    }
 
     private suspend fun <T> dbCall(
         failureMessage: String,

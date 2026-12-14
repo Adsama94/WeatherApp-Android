@@ -6,6 +6,7 @@ import com.adsama.domain.model.DomainError
 import com.adsama.domain.model.Result
 import com.adsama.domain.model.WeatherLocation
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -127,38 +128,30 @@ class LocalWeatherDataSourceImplTest {
     }
 
     @Test
-    fun `fetchForecast matches location by name precisely`() = runTest {
-        coEvery { dao.getAllSavedLocationsOnce() } returns listOf(mockEntity)
-
-        val result = dataSource.fetchForecast("London")
-
-        assertTrue(result is Result.Success)
-        assertEquals("London", (result as Result.Success).data.name)
-    }
-
-    @Test
-    fun `fetchForecast matches location by composite name`() = runTest {
-        coEvery { dao.getAllSavedLocationsOnce() } returns listOf(mockEntity)
+    fun `fetchForecast looks up a name query by name`() = runTest {
+        coEvery { dao.findByName("London, City of London, UK") } returns mockEntity
 
         val result = dataSource.fetchForecast("London, City of London, UK")
 
         assertTrue(result is Result.Success)
         assertEquals("London", (result as Result.Success).data.name)
+        coVerify(exactly = 0) { dao.findByCoordinates(any(), any(), any()) }
     }
 
     @Test
-    fun `fetchForecast matches location by coordinates`() = runTest {
-        coEvery { dao.getAllSavedLocationsOnce() } returns listOf(mockEntity)
+    fun `fetchForecast looks up a lat,lon query by coordinates`() = runTest {
+        coEvery { dao.findByCoordinates(51.5, -0.12, 0.001) } returns mockEntity
 
         val result = dataSource.fetchForecast("51.5, -0.12")
 
         assertTrue(result is Result.Success)
         assertEquals("London", (result as Result.Success).data.name)
+        coVerify(exactly = 0) { dao.findByName(any()) }
     }
 
     @Test
     fun `fetchForecast returns Error when no match found`() = runTest {
-        coEvery { dao.getAllSavedLocationsOnce() } returns listOf(mockEntity)
+        coEvery { dao.findByName("Paris") } returns null
 
         val result = dataSource.fetchForecast("Paris")
 
@@ -167,21 +160,18 @@ class LocalWeatherDataSourceImplTest {
     }
 
     @Test
-    fun `fetchForecast handles malformed coordinates gracefully`() = runTest {
-        coEvery { dao.getAllSavedLocationsOnce() } returns listOf(mockEntity)
+    fun `fetchForecast treats malformed coordinates as a name`() = runTest {
+        coEvery { dao.findByName(any()) } returns null
 
-        val result1 = dataSource.fetchForecast("invalid, coordinates")
-        val result2 = dataSource.fetchForecast("51.5, not_a_number")
-        val result3 = dataSource.fetchForecast("51.5")
-
-        assertTrue(result1 is Result.Error)
-        assertTrue(result2 is Result.Error)
-        assertTrue(result3 is Result.Error)
+        listOf("invalid, coordinates", "51.5, not_a_number", "51.5").forEach {
+            assertTrue(dataSource.fetchForecast(it) is Result.Error)
+        }
+        coVerify(exactly = 0) { dao.findByCoordinates(any(), any(), any()) }
     }
 
     @Test
     fun `fetchForecast handles database exception`() = runTest {
-        coEvery { dao.getAllSavedLocationsOnce() } throws Exception("DB error")
+        coEvery { dao.findByName(any()) } throws Exception("DB error")
 
         val result = dataSource.fetchForecast("London")
 
