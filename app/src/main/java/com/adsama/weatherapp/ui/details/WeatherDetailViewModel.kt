@@ -10,6 +10,7 @@ import com.adsama.domain.SaveLocationUseCase
 import com.adsama.domain.model.Result
 import com.adsama.domain.model.WeatherLocation
 import com.adsama.domain.model.WeatherReport
+import com.adsama.domain.model.isSamePlaceAs
 import com.adsama.weatherapp.ui.mapper.toDetailUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -107,14 +108,14 @@ class WeatherDetailViewModel @Inject constructor(
     }
 
     private fun checkIfLocationIsSaved() {
-        val locationName = currentReport?.location?.name ?: return
-        val isSaved = savedLocations.any { it.name == locationName }
+        val location = currentReport?.location ?: return
+        val isSaved = savedLocations.any { it.isSamePlaceAs(location) }
         _uiState.update { it.copy(isPersisted = isSaved) }
     }
 
     fun removeLocationFromSaved() {
-        val locationName = currentReport?.location?.name ?: return
-        val locationToDelete = savedLocations.find { it.name == locationName } ?: return
+        val location = currentReport?.location ?: return
+        val locationToDelete = savedLocations.find { it.isSamePlaceAs(location) } ?: return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
