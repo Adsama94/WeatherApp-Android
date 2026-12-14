@@ -37,7 +37,6 @@ dependencies {
     
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
-    implementation(libs.androidx.room.ktx)
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.dagger.hilt.android)
@@ -50,7 +49,5 @@ dependencies {
     androidTestImplementation(libs.turbine)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
-    androidTestImplementation(libs.androidx.test.rules)
-    androidTestImplementation(libs.mockk)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     }

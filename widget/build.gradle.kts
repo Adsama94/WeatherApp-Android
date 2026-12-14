@@ -30,12 +30,10 @@ dependencies {
     implementation(project(":domain"))
     
     implementation(libs.androidx.glance.appwidget)
-    implementation(libs.androidx.glance.material3)
     
     implementation(libs.dagger.hilt.android)
     ksp(libs.dagger.hilt.android.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
-    testImplementation(libs.kotlinx.coroutines.test)
 }
