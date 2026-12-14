@@ -5,6 +5,7 @@ import com.adsama.domain.DispatcherProvider
 import com.adsama.domain.FetchCurrentWeatherUseCase
 import com.adsama.domain.FetchSaveLocationUseCase
 import com.adsama.domain.SaveLocationUseCase
+import com.adsama.domain.TimeProvider
 import com.adsama.domain.model.CurrentWeather
 import com.adsama.domain.model.DomainError
 import com.adsama.domain.model.Result
@@ -13,6 +14,7 @@ import com.adsama.domain.model.WeatherReport
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,6 +37,9 @@ class WeatherDetailViewModelTest {
     private val getSavedLocationUseCase = mockk<FetchSaveLocationUseCase>(relaxed = true)
     private val saveLocationUseCase = mockk<SaveLocationUseCase>(relaxed = true)
     private val deleteLocationUseCase = mockk<DeleteLocationUseCase>(relaxed = true)
+    private val timeProvider = object : TimeProvider {
+        override fun getCurrentTimeMillis(): Long = NOW_MILLIS
+    }
 
     private lateinit var viewModel: WeatherDetailViewModel
     private val testDispatcher = StandardTestDispatcher()
@@ -48,7 +53,8 @@ class WeatherDetailViewModelTest {
             fetchCurrentWeatherUseCase,
             getSavedLocationUseCase,
             saveLocationUseCase,
-            deleteLocationUseCase
+            deleteLocationUseCase,
+            timeProvider
         )
     }
 
@@ -172,6 +178,30 @@ class WeatherDetailViewModelTest {
     }
 
     @Test
+    fun `saveLocationData saves the current conditions and timestamp`() = runTest {
+        val mockReport = WeatherReport(
+            location = WeatherLocation(name = "London", region = "", country = "", latitude = 51.5, longitude = -0.1),
+            current = CurrentWeather(20.0, 19.0, "Sunny", "//icon.png", 10.0, "N", 0.0, 5.0),
+            forecast = emptyList(),
+            alerts = emptyList()
+        )
+        every { fetchCurrentWeatherUseCase(any()) } returns flowOf(Result.Success(mockReport))
+        val saved = slot<WeatherLocation>()
+        every { saveLocationUseCase(capture(saved)) } returns flowOf(Result.Success(Unit))
+
+        viewModel.getForecastData("London")
+        runCurrent()
+        viewModel.saveLocationData()
+        runCurrent()
+
+        assertEquals(20.0, saved.captured.temperature)
+        assertEquals("Sunny", saved.captured.conditionText)
+        assertEquals("//icon.png", saved.captured.conditionIcon)
+        assertEquals(NOW_MILLIS, saved.captured.lastUpdatedEpoch)
+        assertEquals(mockReport, saved.captured.report)
+    }
+
+    @Test
     fun `checkIfLocationIsSaved should update isPersisted correctly`() = runTest {
         val locationName = "London"
         val mockLocation = WeatherLocation(
@@ -194,7 +224,8 @@ class WeatherDetailViewModelTest {
             fetchCurrentWeatherUseCase,
             getSavedLocationUseCase,
             saveLocationUseCase,
-            deleteLocationUseCase
+            deleteLocationUseCase,
+            timeProvider
         )
 
         every { fetchCurrentWeatherUseCase(any()) } returns flowOf(Result.Success(mockReport))
@@ -204,5 +235,9 @@ class WeatherDetailViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.isPersisted)
+    }
+
+    private companion object {
+        const val NOW_MILLIS = 1_700_000_000_000L
     }
 }

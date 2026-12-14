@@ -7,6 +7,7 @@ import com.adsama.domain.DeleteLocationUseCase
 import com.adsama.domain.FetchCurrentWeatherUseCase
 import com.adsama.domain.FetchSaveLocationUseCase
 import com.adsama.domain.SaveLocationUseCase
+import com.adsama.domain.TimeProvider
 import com.adsama.domain.model.Result
 import com.adsama.domain.model.WeatherLocation
 import com.adsama.domain.model.WeatherReport
@@ -30,6 +31,7 @@ class WeatherDetailViewModel @Inject constructor(
     private val getSavedLocationUseCase: FetchSaveLocationUseCase,
     private val saveLocationUseCase: SaveLocationUseCase,
     private val deleteLocationUseCase: DeleteLocationUseCase,
+    private val timeProvider: TimeProvider,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DetailUiState())
@@ -92,7 +94,16 @@ class WeatherDetailViewModel @Inject constructor(
         val report = currentReport ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            saveLocationUseCase(report.location.copy(report = report)).onEach { result ->
+            // Save with the conditions already on screen; otherwise the home list shows 0°C and
+            // treats the place as stale (lastUpdatedEpoch = 0) until its first refresh.
+            val locationToSave = report.location.copy(
+                temperature = report.current.tempC,
+                conditionText = report.current.conditionText,
+                conditionIcon = report.current.conditionIcon,
+                lastUpdatedEpoch = timeProvider.getCurrentTimeMillis(),
+                report = report
+            )
+            saveLocationUseCase(locationToSave).onEach { result ->
                 when (result) {
                     is Result.Success -> {
                         _uiState.update { it.copy(isLoading = false) }
