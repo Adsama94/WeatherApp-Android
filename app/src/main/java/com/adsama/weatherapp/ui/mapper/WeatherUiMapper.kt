@@ -54,7 +54,7 @@ fun HourlyWeather.toUiModel(): HourlyForecastUiModel {
 fun ForecastDay.toUiModel(): DailyForecastUiModel {
     return DailyForecastUiModel(
         day = setDayFromDate(date),
-        date = setFormattedDate(date) ?: "",
+        date = setFormattedDate(date),
         highLowTemp = "${maxTempC.toInt()}° / ${minTempC.toInt()}°",
         icon = conditionIcon.ensureHttpsPrefix()
     )
