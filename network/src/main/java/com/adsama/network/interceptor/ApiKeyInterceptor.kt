@@ -10,7 +10,7 @@ class ApiKeyInterceptor : Interceptor {
         val originalUrl = originalRequest.url
 
         val url = originalUrl.newBuilder()
-            .addQueryParameter("key", BuildConfig.API_KEY)
+            .addQueryParameter(API_KEY_PARAM, BuildConfig.API_KEY)
             .build()
 
         val requestBuilder = originalRequest.newBuilder()
@@ -18,5 +18,9 @@ class ApiKeyInterceptor : Interceptor {
 
         val request = requestBuilder.build()
         return chain.proceed(request)
+    }
+
+    companion object {
+        const val API_KEY_PARAM = "key"
     }
 }
