@@ -1,7 +1,7 @@
 [versions]
 compileSdk = "37"
 dejavu = "0.5.0"
-minSdk = "24"
+minSdk = "25"
 targetSdk = "36"
 javaVersion = "17"
 

@@ -23,7 +23,7 @@ object WidgetStateMapper {
         
         val report = location.report!!
         val forecastDays = report.forecast.take(3).map { day ->
-            // java.time needs API 26 (or desugaring); minSdk is 24, so use java.text instead.
+            // java.time needs API 26 (or desugaring); minSdk is 25, so use java.text instead.
             // SimpleDateFormat isn't thread-safe, so create per call rather than sharing one.
             val dayName = try {
                 val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day.date)
