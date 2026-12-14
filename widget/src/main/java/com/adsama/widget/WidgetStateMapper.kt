@@ -1,8 +1,7 @@
 package com.adsama.widget
 
 import com.adsama.domain.model.WeatherLocation
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import java.text.SimpleDateFormat
 import java.util.Locale
 
 data class ForecastDayState(
@@ -19,16 +18,16 @@ data class WeatherWidgetState(
 )
 
 object WidgetStateMapper {
-    private val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
-    
     fun map(location: WeatherLocation?): WeatherWidgetState {
         if (location == null || location.report == null) return WeatherWidgetState(isError = true)
         
         val report = location.report!!
         val forecastDays = report.forecast.take(3).map { day ->
+            // java.time needs API 26 (or desugaring); minSdk is 24, so use java.text instead.
+            // SimpleDateFormat isn't thread-safe, so create per call rather than sharing one.
             val dayName = try {
-                val date = LocalDate.parse(day.date, dateFormatter)
-                date.dayOfWeek.name.take(3) // MON, TUE, etc.
+                val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day.date)
+                SimpleDateFormat("EEE", Locale.US).format(date!!).uppercase(Locale.US) // MON, TUE
             } catch (e: Exception) {
                 day.date.takeLast(5)
             }
