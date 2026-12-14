@@ -1,0 +1,46 @@
+# Overrides on top of detekt's default rules (buildUponDefaultConfig = true).
+
+naming:
+  FunctionNaming:
+    # Composables are PascalCase by convention.
+    ignoreAnnotated: ['Composable']
+
+exceptions:
+  # Tests throw and catch plain exceptions to simulate failures.
+  TooGenericExceptionThrown:
+    excludes: ['**/test/**', '**/androidTest/**']
+  SwallowedException:
+    excludes: ['**/test/**', '**/androidTest/**']
+
+style:
+  ReturnCount:
+    # Early returns that reject bad input are clearer than nesting.
+    excludeGuardClauses: true
+  # Covered by the ktlint rules below, which can also fix them.
+  NewLineAtEndOfFile:
+    active: false
+  WildcardImport:
+    active: false
+
+# Formatting, via detekt-rules-ktlint-wrapper: IntelliJ/Android Studio Kotlin style with a 120-character
+# line limit (ktlint's android_studio style would wrap at 100), without trailing commas.
+ktlint:
+  code_style: 'intellij_idea'
+  TrailingCommaOnCallSite:
+    useTrailingCommaOnCallSite: false
+  TrailingCommaOnDeclarationSite:
+    useTrailingCommaOnDeclarationSite: false
+  # These only belong to ktlint's own "official" style; detekt would otherwise turn them on.
+  ClassSignature:
+    active: false
+  FunctionSignature:
+    active: false
+  FunctionExpressionBody:
+    active: false
+  BlankLineBetweenWhenConditions:
+    active: false
+  MultiLineIfElse:
+    active: false
+  # Line length is checked by detekt's MaxLineLength, which skips imports and URLs in comments.
+  MaximumLineLength:
+    active: false
