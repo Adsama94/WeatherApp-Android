@@ -66,3 +66,16 @@ data class WeatherAlert(
     val description: String,
     val event: String? = null
 )
+
+/**
+ * Unambiguous API query for this place. Names are not unique ("London" exists in the UK and
+ * Canada), so refreshes must query by coordinates or they can overwrite one place with another.
+ */
+val WeatherLocation.coordinatesQuery: String
+    get() = "$latitude,$longitude"
+
+private const val COORDINATE_EPSILON = 0.001
+
+fun WeatherLocation.isSamePlaceAs(other: WeatherLocation): Boolean =
+    kotlin.math.abs(latitude - other.latitude) < COORDINATE_EPSILON &&
+        kotlin.math.abs(longitude - other.longitude) < COORDINATE_EPSILON
