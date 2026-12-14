@@ -63,13 +63,14 @@ class WeatherDetailViewModel @Inject constructor(
             )
         ).onEach { result ->
             when (result) {
-                is Result.Loading -> _uiState.update { it.copy(isLoading = true) }
+                is Result.Loading -> _uiState.update { it.copy(isLoading = true, error = null) }
                 is Result.Success -> {
                     currentReport = result.data
                     _uiState.update {
                         it.copy(
                             weather = result.data.toDetailUiModel(),
-                            isLoading = false
+                            isLoading = false,
+                            error = null
                         )
                     }
                     checkIfLocationIsSaved()
@@ -105,6 +106,11 @@ class WeatherDetailViewModel @Inject constructor(
                 }
             }.collect()
         }
+    }
+
+    /** Call once a transient error (e.g. a failed save) has been shown to the user. */
+    fun onErrorShown() {
+        _uiState.update { it.copy(error = null) }
     }
 
     private fun checkIfLocationIsSaved() {

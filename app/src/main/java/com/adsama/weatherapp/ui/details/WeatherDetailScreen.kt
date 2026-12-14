@@ -1,5 +1,6 @@
 package com.adsama.weatherapp.ui.details
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,7 +74,8 @@ fun WeatherDetailScreen(
         onToggleTheme = onToggleTheme,
         onBack = onBack,
         onSaveLocation = viewModel::saveLocationData,
-        onRemoveLocation = viewModel::removeLocationFromSaved
+        onRemoveLocation = viewModel::removeLocationFromSaved,
+        onErrorShown = viewModel::onErrorShown
     )
 }
 
@@ -84,8 +87,20 @@ fun WeatherDetailScreen(
     onToggleTheme: () -> Unit,
     onBack: () -> Unit,
     onSaveLocation: () -> Unit,
-    onRemoveLocation: () -> Unit
+    onRemoveLocation: () -> Unit,
+    onErrorShown: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    // With no weather loaded the error is the screen's content, shown inline below. Once weather
+    // is on screen, errors (e.g. a failed save) would otherwise be invisible: toast and consume.
+    val transientError = uiState.error.takeIf { uiState.weather != null }
+    LaunchedEffect(transientError) {
+        transientError?.let {
+            Toast.makeText(context, it.message, Toast.LENGTH_LONG).show()
+            onErrorShown()
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(

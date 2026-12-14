@@ -105,6 +105,42 @@ class WeatherDetailViewModelTest {
     }
 
     @Test
+    fun `a successful reload clears a previous error`() = runTest {
+        val mockReport = WeatherReport(
+            location = WeatherLocation(name = "London", region = "", country = "", latitude = 0.0, longitude = 0.0),
+            current = CurrentWeather(20.0, 19.0, "Sunny", "", 10.0, "N", 0.0, 5.0),
+            forecast = emptyList(),
+            alerts = emptyList()
+        )
+        every { fetchCurrentWeatherUseCase(any()) } returnsMany listOf(
+            flowOf(Result.Loading(), Result.Error(DomainError.NetworkError("offline"))),
+            flowOf(Result.Loading(), Result.Success(mockReport))
+        )
+
+        viewModel.getForecastData("London")
+        runCurrent()
+        viewModel.getForecastData("London")
+        runCurrent()
+
+        val state = viewModel.uiState.value
+        assertEquals(null, state.error)
+        assertEquals("London", state.weather?.locationName)
+    }
+
+    @Test
+    fun `onErrorShown clears the error`() = runTest {
+        every { fetchCurrentWeatherUseCase(any()) } returns flowOf(
+            Result.Error(DomainError.ApiError(404, "Not Found"))
+        )
+        viewModel.getForecastData("Invalid")
+        runCurrent()
+
+        viewModel.onErrorShown()
+
+        assertEquals(null, viewModel.uiState.value.error)
+    }
+
+    @Test
     fun `saveLocationData should transition through loading and success`() = runTest {
         val mockLocation = WeatherLocation(
             name = "London",
