@@ -52,7 +52,7 @@ class WeatherUiMapperTest {
             alerts = emptyList()
         )
 
-        val result = mockReport.toDetailUiModel()
+        val result = mockReport.toDetailUiModel(nowEpochSeconds = 0)
 
         assertEquals("London", result.locationName)
         assertEquals("20°", result.currentTemp)
@@ -60,6 +60,28 @@ class WeatherUiMapperTest {
         assertEquals("0.5 mm", result.precipitation)
         assertEquals("5.0", result.uvIndex)
         assertTrue(result.conditionIcon.startsWith("https:"))
+    }
+
+    @Test
+    fun `toDetailUiModel shows the current hour through the next 12 hours`() {
+        val now = 1_700_000_000L
+        val currentHourStart = now - now % 3600
+        fun hour(epoch: Long) = HourlyWeather("2023-11-14 00:00", epoch.toInt(), 10.0, "Clear", "//i.png")
+        val hours = (-2..14).map { hour(currentHourStart + it * 3600L) }
+        val report = WeatherReport(
+            location = WeatherLocation(name = "London", region = "", country = "", latitude = 0.0, longitude = 0.0),
+            current = CurrentWeather(20.0, 19.0, "Clear", "//i.png", 10.0, "N", 0.0, 5.0),
+            forecast = listOf(
+                ForecastDay("2023-11-14", 25.0, 15.0, "Sunny", "//i.png", "07:00", "19:00", hours)
+            ),
+            alerts = emptyList()
+        )
+
+        val epochs = report.toDetailUiModel(nowEpochSeconds = now).hourlyForecast.map { it.timeEpoch.toLong() }
+
+        assertEquals(currentHourStart, epochs.first()) // current hour included
+        assertTrue(epochs.all { it <= now + 12 * 3600 })
+        assertEquals(13, epochs.size) // current hour + the next 12
     }
 
     @Test

@@ -70,7 +70,9 @@ class WeatherDetailViewModel @Inject constructor(
                     currentReport = result.data
                     _uiState.update {
                         it.copy(
-                            weather = result.data.toDetailUiModel(),
+                            weather = result.data.toDetailUiModel(
+                                nowEpochSeconds = timeProvider.getCurrentTimeMillis() / 1000
+                            ),
                             isLoading = false,
                             error = null
                         )
