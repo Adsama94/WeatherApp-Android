@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.adsama.domain.DispatcherProvider
 import com.adsama.domain.WeatherDataSource
+import com.adsama.domain.WidgetUpdater
 import com.adsama.domain.model.Result
 import com.adsama.domain.model.WeatherLocation
 import io.mockk.*
@@ -31,6 +32,7 @@ class WeatherSyncWorkerTest {
 
     private lateinit var context: Context
     private val weatherDataSource = mockk<WeatherDataSource>()
+    private val widgetUpdater = mockk<WidgetUpdater>(relaxed = true)
     
     private val testDispatcher = UnconfinedTestDispatcher()
     
@@ -71,7 +73,8 @@ class WeatherSyncWorkerTest {
                         appContext,
                         workerParameters,
                         weatherDataSource,
-                        testDispatcherProvider
+                        testDispatcherProvider,
+                        widgetUpdater
                     )
                 }
             })
@@ -83,6 +86,7 @@ class WeatherSyncWorkerTest {
         // Then
         assertEquals(ListenableWorker.Result.success(), result)
         coVerify(exactly = 1) { weatherDataSource.getForecast("51.52,-0.11") }
+        coVerify(exactly = 1) { widgetUpdater.updateWidgets() }
     }
 
     @Test
@@ -101,7 +105,8 @@ class WeatherSyncWorkerTest {
                         appContext,
                         workerParameters,
                         weatherDataSource,
-                        testDispatcherProvider
+                        testDispatcherProvider,
+                        widgetUpdater
                     )
                 }
             })

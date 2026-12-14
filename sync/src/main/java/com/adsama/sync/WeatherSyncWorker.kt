@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.adsama.domain.DispatcherProvider
 import com.adsama.domain.WeatherDataSource
+import com.adsama.domain.WidgetUpdater
 import com.adsama.domain.model.Result
 import com.adsama.domain.model.coordinatesQuery
 import dagger.assisted.Assisted
@@ -18,7 +19,8 @@ class WeatherSyncWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted workerParams: WorkerParameters,
     private val weatherDataSource: WeatherDataSource,
-    private val dispatcherProvider: DispatcherProvider
+    private val dispatcherProvider: DispatcherProvider,
+    private val widgetUpdater: WidgetUpdater
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
@@ -35,6 +37,9 @@ class WeatherSyncWorker @AssistedInject constructor(
                         // getForecast will update the local DB
                         weatherDataSource.getForecast(location.coordinatesQuery)
                     }
+
+                    // The widget has no periodic update of its own; refresh it with the new data.
+                    widgetUpdater.updateWidgets()
 
                     Result.success()
                 } else {
