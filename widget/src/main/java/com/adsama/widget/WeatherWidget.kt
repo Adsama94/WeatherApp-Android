@@ -33,6 +33,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.adsama.domain.WeatherDataSource
 import com.adsama.domain.model.Result
+import com.adsama.domain.model.coordinatesQuery
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -57,10 +58,9 @@ class WeatherWidget : GlanceAppWidget() {
         val savedLocationsResult = dataSource.getAllSavedLocations()
             .first { it !is Result.Loading }
 
-        val location = if (savedLocationsResult is Result.Success) {
-            savedLocationsResult.data.firstOrNull()
-        } else {
-            null
+        // The list carries no forecasts; load the full cached forecast for the one we show.
+        val location = (savedLocationsResult as? Result.Success)?.data?.firstOrNull()?.let {
+            (dataSource.getCachedForecast(it.coordinatesQuery) as? Result.Success)?.data
         }
 
         val widgetState = WidgetStateMapper.map(location)

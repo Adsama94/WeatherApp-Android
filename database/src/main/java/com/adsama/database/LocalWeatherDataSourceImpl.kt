@@ -20,7 +20,7 @@ class LocalWeatherDataSourceImpl @Inject constructor(
 ) : LocalWeatherDataSource {
 
     override fun fetchSavedLocations(): Flow<Result<List<WeatherLocation>>> {
-        return weatherLocationDAO.getAllSavedLocations()
+        return weatherLocationDAO.observeSavedLocationSummaries()
             .map { list ->
                 Result.Success(list.map { it.toDomain() }) as Result<List<WeatherLocation>>
             }
@@ -89,6 +89,23 @@ class LocalWeatherDataSourceImpl @Inject constructor(
         }
     }
 
+}
+
+fun SavedLocationSummary.toDomain(): WeatherLocation {
+    return WeatherLocation(
+        id = locationId,
+        name = name,
+        region = region,
+        country = country,
+        latitude = lat,
+        longitude = lon,
+        temperature = tempC,
+        conditionText = text,
+        conditionIcon = icon,
+        lastUpdated = date,
+        lastUpdatedEpoch = lastUpdatedEpoch,
+        report = null
+    )
 }
 
 fun PersistedWeatherModel.toDomain(): WeatherLocation {

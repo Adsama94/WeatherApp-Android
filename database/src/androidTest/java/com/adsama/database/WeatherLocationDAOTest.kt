@@ -77,7 +77,7 @@ class WeatherLocationDAOTest {
 
     @Test
     fun observeLocationsWithFlow() = runTest {
-        dao.getAllSavedLocations().test {
+        dao.observeSavedLocationSummaries().test {
             assertTrue(awaitItem().isEmpty())
 
             dao.insertLocationInfo(mockEntity)

@@ -49,6 +49,20 @@ class LocalWeatherDataSourceImplTest {
         report = null
     )
 
+    private val mockSummary = SavedLocationSummary(
+        locationId = 1,
+        lat = 51.5,
+        lon = -0.12,
+        name = "London",
+        region = "City of London",
+        country = "UK",
+        tempC = 15.0,
+        text = "Cloudy",
+        icon = "icon_url",
+        date = "2023-10-27",
+        lastUpdatedEpoch = 123456789L
+    )
+
     private val mockDomainLocation = WeatherLocation(
         id = 1,
         name = "London",
@@ -66,7 +80,7 @@ class LocalWeatherDataSourceImplTest {
 
     @Test
     fun `fetchSavedLocations should emit Loading then Success with mapped data`() = runTest {
-        every { dao.getAllSavedLocations() } returns flowOf(listOf(mockEntity))
+        every { dao.observeSavedLocationSummaries() } returns flowOf(listOf(mockSummary))
 
         dataSource.fetchSavedLocations().test {
             assertTrue(awaitItem() is Result.Loading)
@@ -80,7 +94,7 @@ class LocalWeatherDataSourceImplTest {
     @Test
     fun `fetchSavedLocations should emit Error when DAO throws exception`() = runTest {
         val errorMessage = "Database failure"
-        every { dao.getAllSavedLocations() } returns kotlinx.coroutines.flow.flow {
+        every { dao.observeSavedLocationSummaries() } returns kotlinx.coroutines.flow.flow {
             throw Exception(errorMessage)
         }
 

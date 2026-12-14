@@ -13,8 +13,12 @@ interface WeatherLocationDAO {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLocationInfo(persistedWeatherModel: PersistedWeatherModel)
 
-    @Query("SELECT * FROM `PersistedWeatherModel`")
-    fun getAllSavedLocations(): Flow<List<PersistedWeatherModel>>
+    /** Observes saved locations without decoding their forecast JSON; see [SavedLocationSummary]. */
+    @Query(
+        "SELECT locationId, latitude, longitude, name, region, country, temperature, text_desc, " +
+            "icon_weather, date, last_updated_epoch FROM `PersistedWeatherModel` ORDER BY locationId"
+    )
+    fun observeSavedLocationSummaries(): Flow<List<SavedLocationSummary>>
 
     @Query("SELECT * FROM `PersistedWeatherModel`")
     suspend fun getAllSavedLocationsOnce(): List<PersistedWeatherModel>
