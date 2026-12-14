@@ -27,7 +27,11 @@ object DatabaseModule {
     ): WeatherDatabase {
         return Room
             .databaseBuilder(application, WeatherDatabase::class.java, "weather_db")
-            .fallbackToDestructiveMigration()
+            // Versions 1-4 predate schema export, so there is nothing to migrate from: reset them.
+            // Any later version bump must ship a Migration (or AutoMigration) so users keep their
+            // saved locations; Room will fail fast in testing if one is missing.
+            .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1, 2, 3, 4)
+            .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
     }
 }
