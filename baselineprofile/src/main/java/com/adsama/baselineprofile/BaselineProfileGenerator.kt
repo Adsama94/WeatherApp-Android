@@ -73,8 +73,8 @@ class BaselineProfileGenerator {
             suggestion?.click()
 
             // 3. We should now be on the detail screen. Wait for weather data to load.
-            val detailHeader = "5-day forecast"
-            device.wait(Until.hasObject(By.text(detailHeader)), 5000)
+            // The header is "<N> day forecast"; N depends on the API plan, so match the suffix.
+            device.wait(Until.hasObject(By.textContains("day forecast")), 5000)
             
             // 4. Scroll through the detail screen
             val scrollable = device.findObject(By.scrollable(true))
