@@ -6,6 +6,7 @@ import com.adsama.domain.FetchCurrentLocationUseCase
 import com.adsama.domain.FetchCurrentWeatherUseCase
 import com.adsama.domain.FetchSaveLocationUseCase
 import com.adsama.domain.SearchLocationUseCase
+import com.adsama.domain.TimeProvider
 import com.adsama.domain.model.DomainError
 import com.adsama.domain.model.Result
 import com.adsama.domain.model.WeatherLocation
@@ -40,6 +41,9 @@ class WeatherHomeViewModelTest {
     private val deleteLocationUseCase = mockk<DeleteLocationUseCase>(relaxed = true)
     private val fetchCurrentWeatherUseCase = mockk<FetchCurrentWeatherUseCase>(relaxed = true)
     private val fetchCurrentLocationUseCase = mockk<FetchCurrentLocationUseCase>(relaxed = true)
+    private val timeProvider = object : TimeProvider {
+        override fun getCurrentTimeMillis(): Long = 1_700_000_000_000L
+    }
 
     private lateinit var viewModel: WeatherHomeViewModel
     private val testDispatcher = StandardTestDispatcher()
@@ -54,7 +58,8 @@ class WeatherHomeViewModelTest {
             getSavedLocationUseCase,
             deleteLocationUseCase,
             fetchCurrentWeatherUseCase,
-            fetchCurrentLocationUseCase
+            fetchCurrentLocationUseCase,
+            timeProvider
         )
     }
 
@@ -75,7 +80,8 @@ class WeatherHomeViewModelTest {
             getSavedLocationUseCase,
             deleteLocationUseCase,
             fetchCurrentWeatherUseCase,
-            fetchCurrentLocationUseCase
+            fetchCurrentLocationUseCase,
+            timeProvider
         )
 
         advanceTimeBy(300.milliseconds)

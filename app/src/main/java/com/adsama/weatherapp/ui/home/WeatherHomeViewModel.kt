@@ -8,6 +8,7 @@ import com.adsama.domain.FetchCurrentLocationUseCase
 import com.adsama.domain.FetchCurrentWeatherUseCase
 import com.adsama.domain.FetchSaveLocationUseCase
 import com.adsama.domain.SearchLocationUseCase
+import com.adsama.domain.TimeProvider
 import com.adsama.domain.WeatherConstants
 import com.adsama.domain.model.Result
 import com.adsama.domain.model.WeatherLocation
@@ -42,6 +43,7 @@ class WeatherHomeViewModel @Inject constructor(
     private val deleteLocationUseCase: DeleteLocationUseCase,
     private val fetchCurrentWeatherUseCase: FetchCurrentWeatherUseCase,
     private val fetchCurrentLocationUseCase: FetchCurrentLocationUseCase,
+    private val timeProvider: TimeProvider,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -73,7 +75,7 @@ class WeatherHomeViewModel @Inject constructor(
                                 savedLocations = result.data.map { it.toUiModel() }
                             )
                         }
-                        val currentTime = System.currentTimeMillis()
+                        val currentTime = timeProvider.getCurrentTimeMillis()
                         result.data.forEach { location ->
                             val shouldRefresh = location.id !in refreshedLocationIds ||
                                     (currentTime - location.lastUpdatedEpoch > WeatherConstants.REFRESH_THRESHOLD_MS)
@@ -101,7 +103,7 @@ class WeatherHomeViewModel @Inject constructor(
         if (lastSavedLocations.isEmpty()) return
 
         viewModelScope.launch {
-            val currentTime = System.currentTimeMillis()
+            val currentTime = timeProvider.getCurrentTimeMillis()
             lastSavedLocations.forEach { location ->
                 val shouldRefresh =
                     force || (currentTime - location.lastUpdatedEpoch > WeatherConstants.REFRESH_THRESHOLD_MS)
