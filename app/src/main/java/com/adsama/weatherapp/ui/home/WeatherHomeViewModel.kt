@@ -54,7 +54,8 @@ class WeatherHomeViewModel @Inject constructor(
 
     private val searchQuery = MutableStateFlow("")
 
-    private val refreshedLocationIds = mutableSetOf<Long>()
+    /** When each location was last auto-refreshed in this session, by location id. */
+    private val lastAutoRefreshAttempt = mutableMapOf<Long, Long>()
     private var lastSavedLocations: List<WeatherLocation> = emptyList()
 
     init {
@@ -75,16 +76,7 @@ class WeatherHomeViewModel @Inject constructor(
                                 savedLocations = result.data.map { it.toUiModel() }
                             )
                         }
-                        val currentTime = timeProvider.getCurrentTimeMillis()
-                        result.data.forEach { location ->
-                            val shouldRefresh = location.id !in refreshedLocationIds ||
-                                    (currentTime - location.lastUpdatedEpoch > WeatherConstants.REFRESH_THRESHOLD_MS)
-
-                            if (shouldRefresh) {
-                                refreshWeatherForLocation(location)
-                                refreshedLocationIds.add(location.id)
-                            }
-                        }
+                        autoRefreshStaleLocations(result.data)
                     }
 
                     is Result.Error -> {
@@ -97,6 +89,26 @@ class WeatherHomeViewModel @Inject constructor(
                     }
                 }
             }.launchIn(viewModelScope)
+    }
+
+    /**
+     * Refreshes locations whose data is older than the threshold. Fresh data (e.g. from a recent
+     * background sync) is left alone, so a cold start does no network or database work for it.
+     * Each location is attempted at most once per threshold window: a refresh that fails leaves
+     * the row stale, and without this guard every other location's save would retry it.
+     */
+    private fun autoRefreshStaleLocations(locations: List<WeatherLocation>) {
+        val now = timeProvider.getCurrentTimeMillis()
+        val threshold = WeatherConstants.REFRESH_THRESHOLD_MS
+        locations.forEach { location ->
+            val isStale = now - location.lastUpdatedEpoch > threshold
+            val attemptedRecently =
+                lastAutoRefreshAttempt[location.id]?.let { now - it <= threshold } ?: false
+            if (isStale && !attemptedRecently) {
+                lastAutoRefreshAttempt[location.id] = now
+                refreshWeatherForLocation(location)
+            }
+        }
     }
 
     fun refreshAllLocations(force: Boolean = false) {
@@ -160,7 +172,7 @@ class WeatherHomeViewModel @Inject constructor(
             deleteLocationUseCase(locationId).onEach { result ->
                 when (result) {
                     is Result.Success -> {
-                        refreshedLocationIds.remove(locationId)
+                        lastAutoRefreshAttempt.remove(locationId)
                         _uiState.update { it.copy(isLocalDataLoading = false) }
                     }
 

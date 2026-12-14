@@ -92,6 +92,61 @@ class WeatherHomeViewModelTest {
         assertEquals("London", state.savedLocations[0].name)
     }
 
+    private fun createViewModel() = WeatherHomeViewModel(
+        searchLocationUseCase,
+        getSavedLocationUseCase,
+        deleteLocationUseCase,
+        fetchCurrentWeatherUseCase,
+        fetchCurrentLocationUseCase,
+        timeProvider
+    )
+
+    @Test
+    fun `startup does not refresh locations that are still fresh`() = runTest {
+        val freshEpoch = timeProvider.getCurrentTimeMillis() - 60_000 // synced a minute ago
+        val fresh = WeatherLocation(1, "London", "", "", 51.5, -0.1, lastUpdatedEpoch = freshEpoch)
+        every { getSavedLocationUseCase(Unit) } returns flowOf(Result.Success(listOf(fresh)))
+
+        createViewModel()
+        advanceUntilIdle()
+
+        verify(exactly = 0) { fetchCurrentWeatherUseCase(any()) }
+    }
+
+    @Test
+    fun `startup refreshes stale locations by coordinates`() = runTest {
+        val stale = WeatherLocation(1, "London", "", "", 51.5, -0.1, lastUpdatedEpoch = 0L)
+        every { getSavedLocationUseCase(Unit) } returns flowOf(Result.Success(listOf(stale)))
+
+        createViewModel()
+        advanceUntilIdle()
+
+        verify(exactly = 1) {
+            fetchCurrentWeatherUseCase(FetchCurrentWeatherUseCase.Params("51.5,-0.1", forceRefresh = true))
+        }
+    }
+
+    @Test
+    fun `a failed refresh is not retried by every later list emission`() = runTest {
+        val stale = WeatherLocation(1, "London", "", "", 51.5, -0.1, lastUpdatedEpoch = 0L)
+        val other = WeatherLocation(2, "Paris", "", "", 48.9, 2.4, lastUpdatedEpoch = 0L)
+        // Each save of another location re-emits the list while London is still stale.
+        every { getSavedLocationUseCase(Unit) } returns flowOf(
+            Result.Success(listOf(stale, other)),
+            Result.Success(listOf(stale, other.copy(lastUpdatedEpoch = timeProvider.getCurrentTimeMillis()))),
+            Result.Success(listOf(stale, other.copy(lastUpdatedEpoch = timeProvider.getCurrentTimeMillis())))
+        )
+        every { fetchCurrentWeatherUseCase(any()) } returns
+            flowOf(Result.Error(DomainError.NetworkError("offline")))
+
+        createViewModel()
+        advanceUntilIdle()
+
+        verify(exactly = 1) {
+            fetchCurrentWeatherUseCase(FetchCurrentWeatherUseCase.Params("51.5,-0.1", forceRefresh = true))
+        }
+    }
+
     @Test
     fun `searchLocation should update suggestions when successful`() = runTest {
         val query = "New York"
