@@ -16,5 +16,4 @@ class SaveLocationUseCase @Inject constructor(
         }
         return weatherDataSource.saveLocation(parameters)
     }
-
 }

@@ -16,5 +16,4 @@ class SearchLocationUseCase @Inject constructor(
         }
         return weatherDataSource.getSearchResult(parameters)
     }
-
 }

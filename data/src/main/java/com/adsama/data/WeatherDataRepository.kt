@@ -78,5 +78,4 @@ class WeatherDataRepository @Inject constructor(
         withContext(dispatcherProvider.io) {
             localWeatherDataSource.deleteLocation(locationId)
         }
-
 }

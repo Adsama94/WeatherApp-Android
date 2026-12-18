@@ -34,5 +34,4 @@ class FetchCurrentWeatherUseCase @Inject constructor(
 
         return weatherDataSource.getForecast(parameters.location)
     }
-
 }

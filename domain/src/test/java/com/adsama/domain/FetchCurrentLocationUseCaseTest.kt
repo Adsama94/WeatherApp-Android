@@ -12,7 +12,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-
 class FetchCurrentLocationUseCaseTest {
 
     private lateinit var locationRepository: LocationRepository
@@ -57,5 +56,4 @@ class FetchCurrentLocationUseCaseTest {
         assertTrue(result is Result.Error)
         assertEquals(errorWithMessage, (result as Result.Error).error)
     }
-
 }

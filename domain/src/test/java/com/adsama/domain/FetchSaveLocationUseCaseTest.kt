@@ -68,5 +68,4 @@ class FetchSaveLocationUseCaseTest {
         assertTrue(results[0] is Result.Error)
         assertEquals(error, (results[0] as Result.Error).error)
     }
-
 }

@@ -79,7 +79,9 @@ class MainActivity : ComponentActivity() {
                                 )
                             },
                             onCurrentLocationClick = {
-                                if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                                if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                                    PackageManager.PERMISSION_GRANTED
+                                ) {
                                     viewModel.fetchLocation()
                                 } else {
                                     permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)

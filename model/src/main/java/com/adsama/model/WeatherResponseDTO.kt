@@ -20,17 +20,17 @@ data class Current(
     @SerialName("condition")
     val condition: Condition,
     @SerialName("feelslike_c")
-    val feelslike_c: Double,
+    val feelsLikeC: Double,
     @SerialName("precip_mm")
-    val precip_mm: Double,
+    val precipMm: Double,
     @SerialName("temp_c")
-    val temp_c: Double,
+    val tempC: Double,
     @SerialName("uv")
     val uv: Double,
     @SerialName("wind_dir")
-    val wind_dir: String,
+    val windDir: String,
     @SerialName("wind_kph")
-    val wind_kph: Double
+    val windKph: Double
 )
 
 @Serializable
@@ -50,7 +50,7 @@ data class Location(
     @SerialName("name")
     val name: String? = "",
     @SerialName("region")
-    val region: String? = "",
+    val region: String? = ""
 )
 
 @Serializable
@@ -86,9 +86,9 @@ data class Day(
     @SerialName("condition")
     val condition: Condition,
     @SerialName("maxtemp_c")
-    val maxtemp_c: Double,
+    val maxTempC: Double,
     @SerialName("mintemp_c")
-    val mintemp_c: Double
+    val minTempC: Double
 )
 
 @Serializable
@@ -96,11 +96,11 @@ data class Hour(
     @SerialName("condition")
     val condition: Condition,
     @SerialName("temp_c")
-    val temp_c: Double,
+    val tempC: Double,
     @SerialName("time")
     val time: String,
     @SerialName("time_epoch")
-    val time_epoch: Int
+    val timeEpoch: Int
 )
 
 @Serializable

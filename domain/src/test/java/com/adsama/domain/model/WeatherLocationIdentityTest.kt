@@ -8,12 +8,18 @@ import org.junit.Test
 class WeatherLocationIdentityTest {
 
     private val londonUk = WeatherLocation(
-        name = "London", region = "City of London", country = "UK",
-        latitude = 51.52, longitude = -0.11
+        name = "London",
+        region = "City of London",
+        country = "UK",
+        latitude = 51.52,
+        longitude = -0.11
     )
     private val londonOntario = WeatherLocation(
-        name = "London", region = "Ontario", country = "Canada",
-        latitude = 42.98, longitude = -81.25
+        name = "London",
+        region = "Ontario",
+        country = "Canada",
+        latitude = 42.98,
+        longitude = -81.25
     )
 
     @Test

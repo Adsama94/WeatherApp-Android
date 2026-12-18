@@ -55,7 +55,7 @@ class WeatherTypeConvertersTest {
 
     @Test
     fun `toWeatherReport should handle malformed json gracefully`() {
-        // This will likely throw an exception depending on implementation, 
+        // This will likely throw an exception depending on implementation,
         // but it's good to know the behavior.
         try {
             converters.toWeatherReport("{ invalid json }")

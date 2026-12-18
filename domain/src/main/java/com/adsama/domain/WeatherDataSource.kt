@@ -22,5 +22,4 @@ interface WeatherDataSource {
     suspend fun saveLocation(location: WeatherLocation): Result<Unit>
 
     suspend fun deleteLocation(locationId: Long): Result<Unit>
-
 }

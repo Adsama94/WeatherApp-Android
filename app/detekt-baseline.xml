@@ -1,0 +1,10 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:MainActivity.kt:MainActivity$override fun onCreate</ID>
+    <ID>LongMethod:WeatherDetailScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun WeatherDetailScreen</ID>
+    <ID>TooManyFunctions:WeatherDetailScreen.kt:com.adsama.weatherapp.ui.details.WeatherDetailScreen.kt</ID>
+    <ID>TooManyFunctions:WeatherHomeScreen.kt:com.adsama.weatherapp.ui.home.WeatherHomeScreen.kt</ID>
+  </CurrentIssues>
+</SmellBaseline>

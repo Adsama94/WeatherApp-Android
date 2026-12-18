@@ -1,11 +1,11 @@
 package com.adsama.weatherapp.ui.mapper
 
-import com.adsama.domain.model.WeatherLocation
-import com.adsama.domain.model.WeatherReport
 import com.adsama.domain.model.CurrentWeather
 import com.adsama.domain.model.ForecastDay
 import com.adsama.domain.model.HourlyWeather
 import com.adsama.domain.model.WeatherAlert
+import com.adsama.domain.model.WeatherLocation
+import com.adsama.domain.model.WeatherReport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,13 +37,24 @@ class WeatherUiMapperTest {
     fun `WeatherReport toDetailUiModel maps nested objects correctly`() {
         val mockLocation = WeatherLocation(name = "London", region = "", country = "", latitude = 0.0, longitude = 0.0)
         val mockCurrent = CurrentWeather(
-            tempC = 20.1, feelsLikeC = 19.0, conditionText = "Clear", 
-            conditionIcon = "//icon.png", windKph = 10.0, windDir = "N", precipMm = 0.5, uv = 5.0
+            tempC = 20.1,
+            feelsLikeC = 19.0,
+            conditionText = "Clear",
+            conditionIcon = "//icon.png",
+            windKph = 10.0,
+            windDir = "N",
+            precipMm = 0.5,
+            uv = 5.0
         )
         val mockForecastDay = ForecastDay(
-            date = "2023-10-27", maxTempC = 25.9, minTempC = 15.2, 
-            conditionText = "Sunny", conditionIcon = "//icon.png", 
-            sunrise = "07:00", sunset = "19:00", hourly = emptyList()
+            date = "2023-10-27",
+            maxTempC = 25.9,
+            minTempC = 15.2,
+            conditionText = "Sunny",
+            conditionIcon = "//icon.png",
+            sunrise = "07:00",
+            sunset = "19:00",
+            hourly = emptyList()
         )
         val mockReport = WeatherReport(
             location = mockLocation,

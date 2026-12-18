@@ -166,5 +166,4 @@ class WeatherDataRepositoryTest {
 
         assertTrue(result is Result.Success)
     }
-
 }

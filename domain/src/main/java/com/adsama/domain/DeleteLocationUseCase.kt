@@ -11,5 +11,4 @@ class DeleteLocationUseCase @Inject constructor(
     override suspend fun execute(parameters: Long): Result<Unit> {
         return weatherDataSource.deleteLocation(parameters)
     }
-
 }

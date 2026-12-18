@@ -43,7 +43,7 @@ class WeatherHomeViewModel @Inject constructor(
     private val deleteLocationUseCase: DeleteLocationUseCase,
     private val fetchCurrentWeatherUseCase: FetchCurrentWeatherUseCase,
     private val fetchCurrentLocationUseCase: FetchCurrentLocationUseCase,
-    private val timeProvider: TimeProvider,
+    private val timeProvider: TimeProvider
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -153,7 +153,8 @@ class WeatherHomeViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isSearchLoading = false,
-                                searchSuggestions = result.data.map { it.toUiModel() })
+                                searchSuggestions = result.data.map { it.toUiModel() }
+                            )
                         }
                     }
 

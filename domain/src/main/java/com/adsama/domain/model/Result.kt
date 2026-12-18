@@ -16,6 +16,8 @@ abstract class ResultFlowUseCase<in P, R> {
         emit(Result.Loading())
         // Only execute() is guarded: emitting inside the try would swallow exceptions thrown
         // by downstream collectors, violating Flow's exception transparency.
+        // Any failure in a use case becomes a Result.Error rather than an exception thrown at the UI.
+        @Suppress("TooGenericExceptionCaught")
         val result: Result<R> = try {
             execute(parameters)
         } catch (e: CancellationException) {

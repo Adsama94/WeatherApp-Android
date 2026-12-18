@@ -1,6 +1,7 @@
 package com.adsama.widget
 
 import com.adsama.domain.model.WeatherLocation
+import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -20,15 +21,15 @@ data class WeatherWidgetState(
 object WidgetStateMapper {
     fun map(location: WeatherLocation?): WeatherWidgetState {
         if (location == null || location.report == null) return WeatherWidgetState(isError = true)
-        
+
         val report = location.report!!
         val forecastDays = report.forecast.take(3).map { day ->
-            // java.time needs API 26 (or desugaring); minSdk is 24, so use java.text instead.
+            // java.time needs API 26 (or desugaring); minSdk is 25, so use java.text instead.
             // SimpleDateFormat isn't thread-safe, so create per call rather than sharing one.
             val dayName = try {
                 val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day.date)
                 SimpleDateFormat("EEE", Locale.US).format(date!!).uppercase(Locale.US) // MON, TUE
-            } catch (e: Exception) {
+            } catch (e: ParseException) {
                 day.date.takeLast(5)
             }
 

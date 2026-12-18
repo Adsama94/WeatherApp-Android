@@ -102,5 +102,4 @@ class FetchCurrentWeatherUseCaseTest {
         assertEquals(mockReport, (result as Result.Success<WeatherReport>).data)
         coVerify(exactly = 0) { weatherDataSource.getCachedForecast(any()) }
     }
-
 }

@@ -83,5 +83,4 @@ class SearchLocationUseCaseTest {
         assertTrue(results[1] is Result.Error)
         assertEquals(networkError, (results[1] as Result.Error).error)
     }
-
 }

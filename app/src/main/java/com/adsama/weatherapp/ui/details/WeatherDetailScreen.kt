@@ -32,10 +32,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,8 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
-import com.adsama.weatherapp.ui.components.ThemeDropDownMenu
 import com.adsama.weatherapp.R
+import com.adsama.weatherapp.ui.components.ThemeDropDownMenu
 import com.adsama.weatherapp.ui.model.AlertUiModel
 import com.adsama.weatherapp.ui.model.DailyForecastUiModel
 import com.adsama.weatherapp.ui.model.HourlyForecastUiModel
@@ -60,7 +60,7 @@ fun WeatherDetailScreen(
     viewModel: WeatherDetailViewModel,
     isDarkMode: Boolean,
     onToggleTheme: () -> Unit,
-    onBack: () -> Unit,
+    onBack: () -> Unit
 ) {
     val detailUiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -219,7 +219,8 @@ fun WeatherHeader(data: WeatherDetailUiModel) {
         Box(
             modifier = Modifier
                 .size(100.dp)
-                .padding(8.dp), contentAlignment = Alignment.Center
+                .padding(8.dp),
+            contentAlignment = Alignment.Center
         ) {
             AsyncImage(
                 model = data.conditionIcon,
@@ -665,11 +666,13 @@ fun AlertsSectionPreview() {
             alerts = listOf(
                 AlertUiModel(
                     event = "Severe Thunderstorm Warning",
-                    headline = "A severe thunderstorm has been detected in your area. Seek shelter immediately and avoid outdoor activities until the storm passes."
+                    headline = "A severe thunderstorm has been detected in your area. " +
+                        "Seek shelter immediately and avoid outdoor activities until the storm passes."
                 ),
                 AlertUiModel(
                     event = "Flood Watch",
-                    headline = "Heavy rainfall expected over the next 24 hours. Monitor local news and be prepared for potential flooding in low-lying areas."
+                    headline = "Heavy rainfall expected over the next 24 hours. " +
+                        "Monitor local news and be prepared for potential flooding in low-lying areas."
                 )
             )
         )

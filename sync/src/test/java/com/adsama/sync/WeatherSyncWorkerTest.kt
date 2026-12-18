@@ -11,7 +11,10 @@ import com.adsama.domain.WidgetUpdater
 import com.adsama.domain.model.DomainError
 import com.adsama.domain.model.Result
 import com.adsama.domain.model.WeatherLocation
-import io.mockk.*
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,9 +37,9 @@ class WeatherSyncWorkerTest {
     private lateinit var context: Context
     private val weatherDataSource = mockk<WeatherDataSource>()
     private val widgetUpdater = mockk<WidgetUpdater>(relaxed = true)
-    
+
     private val testDispatcher = UnconfinedTestDispatcher()
-    
+
     private val testDispatcherProvider = object : DispatcherProvider {
         override val main: CoroutineDispatcher = testDispatcher
         override val io: CoroutineDispatcher = testDispatcher

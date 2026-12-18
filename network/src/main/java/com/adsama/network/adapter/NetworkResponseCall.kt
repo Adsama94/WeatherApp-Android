@@ -34,6 +34,8 @@ internal class NetworkResponseCall<S : Any, E : Any>(
                         )
                     }
                 } else {
+                    // An unparseable error body is not fatal: fall back to reporting the HTTP status alone.
+                    @Suppress("TooGenericExceptionCaught", "SwallowedException")
                     val errorBody = when {
                         error == null -> null
                         error.contentLength() == 0L -> null
