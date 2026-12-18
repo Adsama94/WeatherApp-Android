@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltAndroidApp
 class WeatherApplication : Application(), Configuration.Provider {
@@ -60,7 +61,7 @@ class WeatherApplication : Application(), Configuration.Provider {
         weatherDataSource.getAllSavedLocations()
             .mapNotNull { (it as? Result.Success)?.data }
             .distinctUntilChanged()
-            .debounce(WIDGET_UPDATE_DEBOUNCE_MS)
+            .debounce(WIDGET_UPDATE_DEBOUNCE_MS.milliseconds)
             .onEach {
                 // Best effort: a widget that fails to redraw must not crash the app.
                 @Suppress("TooGenericExceptionCaught")
