@@ -12,7 +12,6 @@ build/
 .DS_Store
 
 # Gradle
-/gradle.properties
 gradle-daemon-jvm.properties
 /captures
 .externalNativeBuild
